@@ -32,7 +32,10 @@ export async function extractTar(tarball, destDir) {
   info(`extracting ${path.basename(tarball)}`);
   const [flag] = tarArgs(tarball);
   const fallback = host.zipExtractArgs(tarball, destDir);
-  let res = await spawnAsync('tar', [flag, tarball, '-C', destDir]).catch((err) => {
+  // Windows 的 GNU tar 会把 `-f C:\...` 里的盘符当成远端主机（"Cannot connect to C"），
+  // 所以在 tarball 所在目录执行并只传文件名，跨平台都不会触发远端解析。
+  const options = { cwd: path.dirname(tarball) };
+  let res = await spawnAsync('tar', [flag, path.basename(tarball), '-C', destDir], options).catch((err) => {
     if (fallback && err.code === 'ENOENT') return { code: 1 };
     throw err;
   });
