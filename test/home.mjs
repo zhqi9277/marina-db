@@ -35,7 +35,7 @@ test('desktop data home stays outside the app bundle on every platform', () => {
     path.join('/data/xdg', 'marina'),
   );
   assert.equal(legacyDataHome({ resourcesPath: '/Applications/Marina.app/Contents/Resources' }),
-    '/Applications/Marina.app/Contents/Resources/runtime');
+    path.join('/Applications/Marina.app/Contents/Resources', 'runtime'));
   assert.equal(legacyDataHome({ resourcesPath: null }), null);
 });
 
@@ -93,7 +93,7 @@ test('a picked parent folder gets its own Marina folder and pasted paths are acc
   assert.equal(withAppFolder('/Users/tester/Marina'), '/Users/tester/Marina');
   assert.equal(withAppFolder('/Users/tester/marina'), '/Users/tester/marina');
   assert.equal(withAppFolder(''), null);
-  assert.equal(expandPathText('  ~/Databases  ', { home: '/Users/tester', platform: 'darwin' }), '/Users/tester/Databases');
+  assert.equal(expandPathText('  ~/Databases  ', { home: '/Users/tester', platform: 'darwin' }), path.join('/Users/tester', 'Databases'));
   assert.equal(expandPathText('"/Users/tester/My Marina"', { home: '/Users/tester' }), '/Users/tester/My Marina');
   assert.equal(expandPathText('~/Databases', { home: 'C:\\Users\\tester', platform: 'win32' }), '~/Databases');
 });
