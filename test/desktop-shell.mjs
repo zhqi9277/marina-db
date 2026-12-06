@@ -127,6 +127,9 @@ function makeElectron() {
     },
     Menu: { buildFromTemplate: (template) => template },
     shell: { openPath: async (target) => { opened.push(target); return ''; } },
+    dialog: {
+      showOpenDialog: async () => ({ canceled: false, filePaths: ['/tmp/mysql-8.4.11.tar.gz'] }),
+    },
     nativeImage: {
       createEmpty: () => ({}),
       createFromPath: () => ({ resize: () => ({ source: 'logo' }) }),
@@ -349,4 +352,11 @@ test('test_m5_06_ac6_cli_launcher_reported_for_the_packaged_app', async () => {
   assert.equal(typeof info.dir, 'string');
   assert.equal(typeof info.installed, 'boolean');
   assert.equal(info.available, false, 'a source checkout has no bundled CLI');
+});
+
+test('test_m5_08_ac8_file_picker_returns_the_chosen_package', async () => {
+  const env = makeElectron();
+  await boot(env);
+  const picked = await env.handlers().get('marina:pick-file')();
+  assert.equal(picked, '/tmp/mysql-8.4.11.tar.gz');
 });

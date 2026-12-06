@@ -3,6 +3,12 @@
 安装包发布在 [GitHub Releases](https://github.com/zhqi9277/marina-db/releases)，标签为 `desktop-vX.Y.Z`。
 CLI 与核心的变更记录在仓库根目录的 [`CHANGELOG.md`](../CHANGELOG.md)。
 
+## [0.1.6] - 2026-12-06
+
+### Changed
+
+- 安装抽屉的「本地安装包」改为可选开关，开启后可用系统文件选择器挑选 `.tar.gz` / `.tar.xz` / `.zip` 包，平时保持从官方版本目录下载。
+
 ## [0.1.5] - 2026-12-06
 
 ### Fixed

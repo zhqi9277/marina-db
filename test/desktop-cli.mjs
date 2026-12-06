@@ -44,13 +44,14 @@ test('test_m5_02_ac2_launcher_script_runs_the_bundled_cli_without_the_app', () =
 });
 
 test('test_m5_03_ac3_launcher_dirs_follow_the_platform', () => {
+  // launcherDirs uses the host path.join, so expected values must too (Windows joins with "\").
   assert.deepEqual(launcherDirs({ platform: 'darwin', home: '/Users/tester', env: {} }), [
-    '/Users/tester/.local/bin',
-    '/Users/tester/bin',
+    path.join('/Users/tester', '.local', 'bin'),
+    path.join('/Users/tester', 'bin'),
   ]);
   assert.deepEqual(launcherDirs({ platform: 'linux', home: '/home/tester', env: {} }), [
-    '/home/tester/.local/bin',
-    '/home/tester/bin',
+    path.join('/home/tester', '.local', 'bin'),
+    path.join('/home/tester', 'bin'),
   ]);
   assert.deepEqual(launcherDirs({
     platform: 'win32',
@@ -58,7 +59,7 @@ test('test_m5_03_ac3_launcher_dirs_follow_the_platform', () => {
     env: { LOCALAPPDATA: 'C:\\Users\\tester\\AppData\\Local' },
   }), [path.join('C:\\Users\\tester\\AppData\\Local', 'Marina', 'bin')]);
   assert.equal(launcherFile({ platform: 'win32', dir: 'C:\\Marina' }), path.join('C:\\Marina', 'marina.cmd'));
-  assert.equal(launcherFile({ platform: 'darwin', dir: '/Users/tester/.local/bin' }), '/Users/tester/.local/bin/marina');
+  assert.equal(launcherFile({ platform: 'darwin', dir: '/Users/tester/.local/bin' }), path.join('/Users/tester/.local/bin', 'marina'));
 });
 
 test('test_m5_04_ac4_install_is_idempotent_and_status_tracks_staleness', (t) => {

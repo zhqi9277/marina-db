@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
+import { ElMessage } from 'element-plus';
 import { useI18n } from 'vue-i18n';
+import { api } from '../api';
 import { useMarinaStore } from '../stores/marina';
 
 const open = defineModel<boolean>({ required: true });
@@ -9,6 +11,8 @@ const { t } = useI18n();
 const store = useMarinaStore();
 const engineKey = ref('');
 const version = ref('');
+const useFile = ref(false);
+const picking = ref(false);
 const form = reactive({ port: null as number | null, file: '', force: false, use: true });
 
 const engines = computed(() => store.engines.map((row) => ({ value: row.key, label: row.label })));
@@ -35,12 +39,31 @@ watch([engineKey, versions], ([key, list]) => {
   if (key && !list.includes(version.value)) version.value = list[0] || '';
 });
 
+watch(open, (value) => {
+  if (!value) {
+    useFile.value = false;
+    form.file = '';
+  }
+});
+
+async function pickPackage() {
+  picking.value = true;
+  try {
+    const file = await api.pickFile();
+    if (file) form.file = file;
+  } catch (cause) {
+    ElMessage.error(cause instanceof Error ? cause.message : String(cause));
+  } finally {
+    picking.value = false;
+  }
+}
+
 async function submit() {
   const refValue = version.value ? `${engineKey.value}@${version.value}` : engineKey.value;
   await store.install({
     ref: refValue,
     port: form.port || null,
-    file: form.file || undefined,
+    file: useFile.value ? form.file.trim() || undefined : undefined,
     force: form.force,
     use: form.use,
   });
@@ -63,8 +86,14 @@ async function submit() {
       <el-form-item :label="t('install.port')">
         <el-input-number v-model="form.port" :min="1" :max="65535" controls-position="right" />
       </el-form-item>
-      <el-form-item :label="t('install.file')">
-        <el-input v-model="form.file" placeholder="/path/to/package.tar.gz" />
+      <el-form-item>
+        <el-checkbox v-model="useFile">{{ t('install.useFile') }}</el-checkbox>
+      </el-form-item>
+      <el-form-item v-if="useFile" :label="t('install.file')">
+        <div class="marina-file-pick">
+          <el-input v-model="form.file" placeholder="/path/to/package.tar.gz" />
+          <el-button :loading="picking" @click="pickPackage">{{ t('install.pickFile') }}</el-button>
+        </div>
       </el-form-item>
       <el-form-item>
         <el-checkbox v-model="form.force">{{ t('install.force') }}</el-checkbox>

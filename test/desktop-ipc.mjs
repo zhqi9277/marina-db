@@ -95,7 +95,7 @@ test('test_m1_05_ac5_preload_exposes_only_named_methods', () => {
   assert.deepEqual(Object.keys(api).sort(), [
     'appInfo', 'autostartDisable', 'autostartEnable', 'autostartStatus', 'changeAccount', 'changePort',
     'checkUpdate', 'cliInfo', 'connection', 'doctor', 'downloadUpdate', 'engines', 'environment',
-    'install', 'installCli', 'logs', 'onProgress', 'openDownload', 'openRelease',
+    'install', 'installCli', 'logs', 'onProgress', 'openDownload', 'openRelease', 'pickFile',
     'remove', 'removeCli', 'restart', 'start', 'status', 'stop', 'use', 'versions',
   ].sort());
 

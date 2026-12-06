@@ -108,7 +108,7 @@ export const i18n = createI18n({
         cliPathHint: '把下面这行加入 shell 配置后重开终端：',
         cliPathAdded: '已加入用户 PATH，打开新终端后生效。',
       },
-      install: { title: '安装引擎', ref: '引用', engine: '数据库', version: '版本', latest: '最新版本', port: '端口', file: '本地包', force: '强制重装', use: '安装后切换 active' },
+      install: { title: '安装引擎', ref: '引用', engine: '数据库', version: '版本', latest: '最新版本', port: '端口', file: '本地包', useFile: '使用本地安装包', pickFile: '选择文件', force: '强制重装', use: '安装后切换 active' },
       task: { title: '任务', idle: '无进行中任务' },
     },
     en: {
@@ -182,7 +182,7 @@ export const i18n = createI18n({
         cliPathHint: 'Add this line to your shell profile, then open a new terminal:',
         cliPathAdded: 'Added to the user PATH. Open a new terminal to use it.',
       },
-      install: { title: 'Install engine', ref: 'Ref', engine: 'Database', version: 'Version', latest: 'Latest', port: 'Port', file: 'Local package', force: 'Force reinstall', use: 'Make active' },
+      install: { title: 'Install engine', ref: 'Ref', engine: 'Database', version: 'Version', latest: 'Latest', port: 'Port', file: 'Local package', useFile: 'Install from a local package', pickFile: 'Choose file', force: 'Force reinstall', use: 'Make active' },
       task: { title: 'Tasks', idle: 'No active task' },
     },
   },

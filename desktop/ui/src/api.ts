@@ -32,5 +32,6 @@ export const api = {
   cliInfo: () => bridge().cliInfo(),
   installCli: () => bridge().installCli(),
   removeCli: () => bridge().removeCli(),
+  pickFile: () => bridge().pickFile(),
   onProgress: (callback: (event: import('./types').ProgressEvent) => void) => bridge().onProgress(callback),
 };

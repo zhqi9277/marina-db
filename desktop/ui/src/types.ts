@@ -185,6 +185,7 @@ export interface DesktopApi {
   cliInfo: () => Promise<CliInfo>;
   installCli: () => Promise<CliInstallResult>;
   removeCli: () => Promise<{ file: string; removed: boolean }>;
+  pickFile: () => Promise<string | null>;
   onProgress: (callback: (event: ProgressEvent) => void) => () => void;
 }
 

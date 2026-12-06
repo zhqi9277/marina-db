@@ -101,7 +101,7 @@ export function resolveUiEntry({ resourcesPath, mainDir, exists = fs.existsSync 
 
 export async function createShell({ electron, backend, uiFile, preload, icon = null, devUrl = null, lock, home = null }) {
   console.log('[marina] createShell');
-  const { app, BrowserWindow, ipcMain, Menu, nativeImage, session, shell, Tray } = electron;
+  const { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, session, shell, Tray } = electron;
 
   if (lock === false || (lock === undefined && !app.requestSingleInstanceLock())) {
     app.quit();
@@ -132,6 +132,16 @@ export async function createShell({ electron, backend, uiFile, preload, icon = n
     await execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { timeout: 15000 });
     return true;
   }
+
+  ipcMain.handle('marina:pick-file', async () => {
+    const result = await dialog.showOpenDialog({
+      title: 'Choose a database package',
+      properties: ['openFile'],
+      filters: [{ name: 'Database packages', extensions: ['tar.gz', 'tgz', 'tar.xz', 'txz', 'zip'] }],
+    });
+    if (result.canceled || !result.filePaths?.length) return null;
+    return result.filePaths[0];
+  });
 
   ipcMain.handle('marina:cli-info', () => ({
     ...launcherStatus({

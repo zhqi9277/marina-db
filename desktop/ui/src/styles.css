@@ -310,6 +310,12 @@ body {
   padding-top: 12px;
 }
 
+.marina-file-pick {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
 .el-drawer__header {
   align-items: center;
   margin-bottom: 12px;
