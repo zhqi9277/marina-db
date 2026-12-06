@@ -36,6 +36,16 @@ Marina manages eight local database engines for development, covering SQL, docum
 
 Run `marina remote` for an overview or `marina remote <db>` for the full list of published builds for your operating system and architecture. [Published catalog](https://github.com/zhqi9277/marina-db/blob/engine-catalog/manifest.json) · [Engine packages](https://github.com/zhqi9277/marina-db/releases)
 
+## Desktop app
+
+Marina also ships as a desktop app for macOS, Windows and Linux. Download the installer for your system from [Desktop releases](https://github.com/zhqi9277/marina-db/releases?q=desktop-v):
+
+- **macOS** — `Marina-<version>-mac-arm64.dmg` for Apple Silicon, `Marina-<version>-mac-x64.dmg` for Intel Macs. Open the disk image and drag Marina into Applications.
+- **Windows** — `Marina-<version>-win-x64.exe`. The installer asks for the program folder and a data directory: it defaults to `D:\Marina` when a `D:` drive exists, otherwise `%LOCALAPPDATA%\Marina`.
+- **Linux** — `Marina-<version>-linux-x64.AppImage`. Make it executable and run it; there is no install step.
+
+The installers are not code-signed yet: on macOS, right-click Marina and choose Open the first time; on Windows, pick "More info → Run anyway" in SmartScreen. The app keeps database files in its data directory and only uses the network to download engines, fetch the version catalog and check for updates. Set `MARINA_DESKTOP_UPDATES=off` to turn update checks off.
+
 ## Quick start
 
 You'll need Node.js **18.17 or newer** and `tar` on your PATH. Install Marina from npm, then install Redis 7, start it, and check the connection.
