@@ -5,9 +5,11 @@ import { coreLogEvent, systemLog } from '../../src/core/systemlog.js';
 
 const WORKER_FILE = fileURLToPath(new URL('../worker/entry.js', import.meta.url));
 
-export async function createBackend({ home } = {}) {
+export async function createBackend({ home, legacyHome } = {}) {
   const { utilityProcess } = await import('electron');
-  const env = home ? { ...process.env, MARINA_HOME: home } : process.env;
+  const env = { ...process.env };
+  if (home) env.MARINA_HOME = home;
+  if (legacyHome) env.MARINA_LEGACY_HOME = legacyHome;
   console.log('[marina] forking utilityProcess');
   const child = utilityProcess.fork(WORKER_FILE, [], { env, stdio: 'inherit' });
   const pending = new Map();

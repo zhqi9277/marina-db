@@ -86,6 +86,11 @@ test('test_m5_04_ac4_install_is_idempotent_and_status_tracks_staleness', (t) => 
   const moved = launcherStatus({ ...args, exe: '/Applications/Moved/Marina', pathValue: '' });
   assert.equal(moved.stale, true);
 
+  const withHome = { ...args, marinaHome: '/Users/tester/Library/Application Support/Marina' };
+  installLauncher(withHome);
+  assert.equal(launcherStatus({ ...withHome, pathValue: '' }).stale, false);
+  assert.equal(launcherStatus({ ...withHome, marinaHome: '/tmp/other-home', pathValue: '' }).stale, true);
+
   const removed = removeLauncher(args);
   assert.equal(removed.removed, true);
   assert.equal(removeLauncher(args).removed, false);

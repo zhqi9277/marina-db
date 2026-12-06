@@ -33,6 +33,11 @@ function bridge() {
     environment: vi.fn(async () => ({
       runtime: '/tmp/marina-runtime', node: 'v22.0.0', platform: 'darwin', arch: 'arm64',
     })),
+    dataHome: vi.fn(async () => ({
+      home: '/tmp/marina-runtime', defaultHome: '/tmp/marina-runtime', packaged: true,
+      overridden: false, pendingFrom: null,
+    })),
+    changeDataHome: vi.fn(async () => ({ changed: true })),
     appInfo: vi.fn(async () => ({
       name: 'Marina', version: '0.1.3', electron: '38.8.6', chrome: '140.0.0', node: '22.0.0',
       platform: 'darwin', arch: 'arm64', packaged: true,

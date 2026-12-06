@@ -93,10 +93,11 @@ test('test_m1_05_ac5_preload_exposes_only_named_methods', () => {
   assert.deepEqual(calls.at(-1), { name: 'instance.start', payload: { ref: 'redis' } });
   assert.equal(api.doctor(), 'doctor.run');
   assert.deepEqual(Object.keys(api).sort(), [
-    'appInfo', 'autostartDisable', 'autostartEnable', 'autostartStatus', 'changeAccount', 'changePort',
-    'checkUpdate', 'clearSystemLogs', 'cliInfo', 'connection', 'doctor', 'downloadUpdate', 'engines',
-    'environment', 'install', 'installCli', 'logs', 'onLog', 'onProgress', 'openDownload', 'openRelease',
-    'pickFile', 'remove', 'removeCli', 'restart', 'start', 'status', 'stop', 'systemLogs', 'use', 'versions',
+    'appInfo', 'autostartDisable', 'autostartEnable', 'autostartStatus', 'changeAccount', 'changeDataHome',
+    'changePort', 'checkUpdate', 'clearSystemLogs', 'cliInfo', 'connection', 'dataHome', 'doctor',
+    'downloadUpdate', 'engines', 'environment', 'install', 'installCli', 'logs', 'onLog', 'onProgress',
+    'openDownload', 'openRelease', 'pickFile', 'remove', 'removeCli', 'restart', 'start', 'status', 'stop',
+    'systemLogs', 'use', 'versions',
   ].sort());
 
   const windowCalls = [];

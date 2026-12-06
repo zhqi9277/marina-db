@@ -14,9 +14,19 @@ Var MarinaDataDir
 !macroend
 
 Function MarinaDataDirPageCreate
-  StrCpy $MarinaDataDir "$LOCALAPPDATA\Marina"
-  IfFileExists "D:\*.*" 0 +2
-    StrCpy $MarinaDataDir "D:\Marina"
+  ; keep the directory chosen by a previous install instead of resetting it
+  StrCpy $MarinaDataDir ""
+  ${If} ${FileExists} "$INSTDIR\resources\data-dir.txt"
+    FileOpen $0 "$INSTDIR\resources\data-dir.txt" r
+    FileRead $0 $MarinaDataDir
+    FileClose $0
+  ${EndIf}
+
+  ${If} $MarinaDataDir == ""
+    StrCpy $MarinaDataDir "$LOCALAPPDATA\Marina"
+    IfFileExists "D:\*.*" 0 +2
+      StrCpy $MarinaDataDir "D:\Marina"
+  ${EndIf}
 
   nsDialogs::Create 1018
   Pop $MarinaDataDirDialog
@@ -24,7 +34,7 @@ Function MarinaDataDirPageCreate
     Abort
   ${EndIf}
 
-  ${NSD_CreateLabel} 0 0 100% 24u "选择数据目录（数据库文件和备份会保存在这里）"
+  ${NSD_CreateLabel} 0 0 100% 24u "数据库文件和备份保存在这里，路径可以直接编辑；建议保留末尾的 Marina 文件夹。"
   Pop $0
   ${NSD_CreateDirRequest} 0 30u 100% 14u
   Pop $MarinaDataDirText
@@ -35,6 +45,9 @@ FunctionEnd
 
 Function MarinaDataDirPageLeave
   ${NSD_GetText} $MarinaDataDirText $MarinaDataDir
+  ${If} $MarinaDataDir == ""
+    StrCpy $MarinaDataDir "$LOCALAPPDATA\Marina"
+  ${EndIf}
 FunctionEnd
 
 !endif

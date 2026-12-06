@@ -1,6 +1,9 @@
 // Electron utilityProcess entry point: message in, structured response out.
 import { handleMessage } from '../core/commands.js';
 import { captureConsole, coreLogEvent } from '../../src/core/systemlog.js';
+import { dirs } from '../../src/core/paths.js';
+import { migrateHome } from '../../src/core/migrate.js';
+import { refreshGeneratedPaths } from '../../src/runtime/rehome.js';
 import { setOutputChannel } from '../../src/ui/console.js';
 
 const port = process.parentPort;
@@ -14,6 +17,23 @@ const sink = {
 // system log; stdout stays inherited for terminal visibility
 setOutputChannel((event) => sink.push(coreLogEvent(event)));
 captureConsole(sink, 'core');
+
+const legacyHome = process.env.MARINA_LEGACY_HOME;
+if (legacyHome) {
+  let result;
+  try {
+    result = migrateHome(legacyHome, dirs.root);
+    if (result.migrated) {
+      const refreshed = refreshGeneratedPaths();
+      console.log(`[marina] runtime moved to ${dirs.root} (${result.moved.length + result.copied.length} entries, ${refreshed.length} configs refreshed)`);
+    }
+    if (result.failed?.length) console.warn(`[marina] runtime migration incomplete: ${result.failed.join('; ')}`);
+  } catch (error) {
+    result = { migrated: false, reason: 'error', message: error.message };
+    console.error(`[marina] runtime migration failed: ${error.message}`);
+  }
+  port?.postMessage({ type: 'event', name: 'runtime.migrated', payload: result });
+}
 
 console.log(`[marina worker] boot parentPort=${Boolean(port)}`);
 if (port) {

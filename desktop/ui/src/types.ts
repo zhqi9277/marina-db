@@ -102,6 +102,14 @@ export interface AppEnvironment {
   arch: string;
 }
 
+export interface DataHomeInfo {
+  home: string | null;
+  defaultHome: string;
+  packaged: boolean;
+  overridden: boolean;
+  pendingFrom: string | null;
+}
+
 export interface UpdateAsset {
   name: string;
   url: string;
@@ -193,6 +201,8 @@ export interface DesktopApi {
   doctor: () => Promise<DoctorRow[]>;
   environment: () => Promise<AppEnvironment>;
   appInfo: () => Promise<AppInfo>;
+  dataHome: () => Promise<DataHomeInfo>;
+  changeDataHome: () => Promise<{ changed: boolean; reason?: string }>;
   checkUpdate: (payload: { current: string; platform?: string; arch?: string }) => Promise<UpdateCheck>;
   downloadUpdate: (payload: { asset: UpdateAsset; dir: string }) => Promise<DownloadResult>;
   openRelease: (url: string) => void;

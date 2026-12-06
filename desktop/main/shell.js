@@ -4,7 +4,9 @@ import { execFile } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { registerIpc } from './backend.js';
-import { contentSecurityPolicy } from './csp.js';
+import { contentSecurityPolicyHeader } from './csp.js';
+import { askDataHome } from './setup.js';
+import { defaultDataHome, readStoredConfig, writeStoredHome } from './home.js';
 import { readChangelog } from '../../src/about.js';
 import {
   installLauncher, launcherDirs, launcherStatus, removeLauncher,
@@ -150,6 +152,7 @@ export async function createShell({ electron, backend, uiFile, preload, icon = n
       dir: cliDir,
       exe: cliExe,
       pathValue: process.env.PATH || '',
+      marinaHome: home || null,
     }),
     available: Boolean(cliScript && fs.existsSync(cliScript)),
     exe: cliExe,
@@ -175,6 +178,7 @@ export async function createShell({ electron, backend, uiFile, preload, icon = n
         dir: cliDir,
         exe: cliExe,
         pathValue: process.env.PATH || '',
+        marinaHome: home || null,
       }).onPath,
       pathUpdated,
     };
@@ -195,6 +199,38 @@ export async function createShell({ electron, backend, uiFile, preload, icon = n
     downloadDir,
     changelog: readChangelog({ file: DESKTOP_CHANGELOG }),
   }));
+
+  ipcMain.handle('marina:data-home', () => ({
+    home: home || null,
+    defaultHome: defaultDataHome(),
+    packaged: app.isPackaged === true,
+    overridden: Boolean(process.env.MARINA_HOME),
+    pendingFrom: readStoredConfig(app.getPath('userData')).pendingFrom ?? null,
+  }));
+
+  // Moving the directory needs the worker stopped, so the new path is stored
+  // with a `pendingFrom` marker and the next boot migrates the data.
+  ipcMain.handle('marina:data-home-change', async (event) => {
+    if (!app.isPackaged || !home) return { changed: false, reason: 'unavailable' };
+    if (process.env.MARINA_HOME) return { changed: false, reason: 'override' };
+    const parent = BrowserWindow.fromWebContents(event.sender);
+    const target = await askDataHome({
+      electron,
+      mode: 'relocate',
+      defaultHome: defaultDataHome(),
+      currentHome: home,
+      parent,
+      bundleRoot: process.resourcesPath,
+      icon,
+      dev: Boolean(devUrl),
+    });
+    if (!target || path.resolve(target) === path.resolve(home)) return { changed: false };
+    writeStoredHome(app.getPath('userData'), target, { pendingFrom: home });
+    console.log(`[marina] data directory will move to ${target}`);
+    app.relaunch();
+    app.exit(0);
+    return { changed: true };
+  });
 
   ipcMain.on('marina:app-open', (_event, url) => {
     let target;
@@ -226,7 +262,7 @@ export async function createShell({ electron, backend, uiFile, preload, icon = n
 
   if (devUrl) {
     const devOrigin = new URL(devUrl).origin;
-    const policy = contentSecurityPolicy({ dev: true });
+    const policy = contentSecurityPolicyHeader({ dev: true });
     session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
       if (!details.url?.startsWith(devOrigin)) {
         callback({ responseHeaders: details.responseHeaders });

@@ -48,10 +48,11 @@ export function removeLauncher({ platform = process.platform, dir }) {
   return { file, removed: true };
 }
 
-export function launcherStatus({ platform = process.platform, dir, exe, pathValue = '' }) {
+export function launcherStatus({ platform = process.platform, dir, exe, pathValue = '', marinaHome = null }) {
   const file = launcherFile({ platform, dir });
   const installed = fs.existsSync(file);
-  const stale = installed && !fs.readFileSync(file, 'utf8').includes(exe);
+  const content = installed ? fs.readFileSync(file, 'utf8') : '';
+  const stale = installed && (!content.includes(exe) || (Boolean(marinaHome) && !content.includes(marinaHome)));
   const separator = platform === 'win32' ? ';' : ':';
   const onPath = pathValue
     .split(separator)

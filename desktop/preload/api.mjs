@@ -22,6 +22,8 @@ export function exposeDesktopApi(contextBridge, ipcRenderer) {
     doctor: () => invoke('doctor.run'),
     environment: () => invoke('app.environment'),
     appInfo: () => ipcRenderer.invoke('marina:app-info'),
+    dataHome: () => ipcRenderer.invoke('marina:data-home'),
+    changeDataHome: () => ipcRenderer.invoke('marina:data-home-change'),
     checkUpdate: (payload) => invoke('update.check', payload),
     downloadUpdate: (payload) => invoke('update.download', payload),
     openRelease: (url) => ipcRenderer.send('marina:app-open', url),

@@ -3,12 +3,15 @@ import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '../api';
 import type {
-  AppEnvironment, AppInfo, CliInfo, DownloadResult, UpdateCheck,
+  AppEnvironment, AppInfo, CliInfo, DataHomeInfo, DownloadResult, UpdateCheck,
 } from '../types';
 
 const { t } = useI18n();
 const info = ref<AppInfo | null>(null);
 const environment = ref<AppEnvironment | null>(null);
+const dataHome = ref<DataHomeInfo | null>(null);
+const homeBusy = ref(false);
+const homeCopied = ref(false);
 const cli = ref<CliInfo | null>(null);
 const cliBusy = ref(false);
 const cliHint = ref('');
@@ -21,6 +24,7 @@ const installHint = ref(false);
 const expanded = ref(false);
 const error = ref('');
 
+const homePath = computed(() => dataHome.value?.home ?? environment.value?.runtime ?? '');
 const changelog = computed(() => info.value?.changelog ?? []);
 const visibleChangelog = computed(() => (expanded.value ? changelog.value : changelog.value.slice(0, 2)));
 const hasMore = computed(() => changelog.value.length > 2);
@@ -51,13 +55,39 @@ async function check() {
 
 async function load() {
   try {
-    const [app, env, launcher] = await Promise.all([api.appInfo(), api.environment(), api.cliInfo()]);
+    const [app, env, launcher, homeInfo] = await Promise.all([
+      api.appInfo(), api.environment(), api.cliInfo(), api.dataHome(),
+    ]);
     info.value = app;
     environment.value = env;
     cli.value = launcher;
+    dataHome.value = homeInfo;
     await check();
   } catch (cause) {
     error.value = message(cause);
+  }
+}
+
+async function copyHome() {
+  if (!homePath.value) return;
+  try {
+    await navigator.clipboard.writeText(homePath.value);
+  } catch {
+    return;
+  }
+  homeCopied.value = true;
+  setTimeout(() => { homeCopied.value = false; }, 1500);
+}
+
+async function changeDataDir() {
+  homeBusy.value = true;
+  error.value = '';
+  try {
+    await api.changeDataHome();
+  } catch (cause) {
+    error.value = message(cause);
+  } finally {
+    homeBusy.value = false;
   }
 }
 
@@ -157,7 +187,22 @@ onMounted(load);
           Electron {{ info?.electron ?? '—' }} · Node {{ info?.node ?? '—' }} · {{ info?.platform }}/{{ info?.arch }}
         </el-descriptions-item>
         <el-descriptions-item :label="t('about.runtime')">
-          <span class="marina-code">{{ environment?.runtime ?? '—' }}</span>
+          <span class="marina-code">{{ homePath || '—' }}</span>
+          <p class="muted marina-about-hint">{{ t('about.runtimeHint') }}</p>
+          <div class="marina-about-actions">
+            <el-button size="small" link @click="copyHome">
+              {{ homeCopied ? t('about.dataDirCopied') : t('about.dataDirCopy') }}
+            </el-button>
+            <el-button
+              v-if="dataHome?.packaged && !dataHome?.overridden"
+              size="small"
+              :loading="homeBusy"
+              @click="changeDataDir"
+            >
+              {{ t('about.dataDirChange') }}
+            </el-button>
+          </div>
+          <p v-if="dataHome?.packaged && !dataHome?.overridden" class="muted marina-about-hint">{{ t('about.dataDirChangeHint') }}</p>
         </el-descriptions-item>
         <el-descriptions-item :label="t('about.downloadDir')">
           <span class="marina-code">{{ info?.downloadDir ?? '—' }}</span>

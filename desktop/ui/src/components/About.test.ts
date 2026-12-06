@@ -19,6 +19,12 @@ function bridge() {
       changelog: [],
     })),
     environment: vi.fn(async () => ({ runtime: '/tmp/runtime', node: '22.0.0', platform: 'darwin', arch: 'arm64' })),
+    dataHome: vi.fn(async () => ({
+      home: '/Users/tester/Library/Application Support/Marina',
+      defaultHome: '/Users/tester/Library/Application Support/Marina',
+      packaged: true, overridden: false, pendingFrom: null,
+    })),
+    changeDataHome: vi.fn(async () => ({ changed: true })),
     cliInfo: vi.fn(async () => ({
       file: '/tmp/bin/marina', dir: '/tmp/bin', installed: true, stale: false, onPath: true, available: true,
       exe: '/Applications/Marina.app/Contents/MacOS/Marina', script: null, marinaHome: null, platform: 'darwin',
@@ -83,5 +89,26 @@ describe('Online update', () => {
     await flushPromises();
     expect(api.openDownload).toHaveBeenCalledWith(FILE);
     expect(wrapper.text()).toContain('安装器已打开');
+  });
+});
+
+describe('Data directory', () => {
+  beforeEach(() => {
+    i18n.global.locale.value = 'zh';
+  });
+
+  it('test_desktop_datadir_01_about_shows_full_path_and_offers_change', async () => {
+    const api = bridge();
+    window.marinaDesktop = api as unknown as DesktopApi;
+
+    const wrapper = mount(About, { global: { plugins: [ElementPlus, i18n] } });
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('/Users/tester/Library/Application Support/Marina');
+    const change = wrapper.findAll('button').find((button) => button.text().trim() === '更改数据目录…');
+    await change?.trigger('click');
+    await flushPromises();
+
+    expect(api.changeDataHome).toHaveBeenCalledTimes(1);
   });
 });

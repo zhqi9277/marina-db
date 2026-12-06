@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-const { contentSecurityPolicy } = await import('../desktop/main/csp.js');
+const { contentSecurityPolicy, contentSecurityPolicyHeader } = await import('../desktop/main/csp.js');
 const desktopVersion = JSON.parse(fs.readFileSync(new URL('../desktop/package.json', import.meta.url), 'utf8')).version;
 const {
   createShell,
@@ -263,6 +263,9 @@ test('test_m3_04_ac4_csp_and_navigation_keep_content_local', async () => {
   assert.match(production, /base-uri 'none'/);
   assert.doesNotMatch(production, /unsafe-eval/);
   assert.doesNotMatch(production, /127\.0\.0\.1/);
+  // meta CSP cannot enforce frame-ancestors and Chromium logs an error for it
+  assert.doesNotMatch(production, /frame-ancestors/);
+  assert.match(contentSecurityPolicyHeader(), /frame-ancestors 'none'/);
 
   const development = contentSecurityPolicy({ dev: true });
   assert.match(development, /unsafe-eval/);
@@ -352,6 +355,20 @@ test('test_m5_06_ac6_cli_launcher_reported_for_the_packaged_app', async () => {
   assert.equal(typeof info.dir, 'string');
   assert.equal(typeof info.installed, 'boolean');
   assert.equal(info.available, false, 'a source checkout has no bundled CLI');
+});
+
+test('test_desktop_datadir_04_main_reports_the_full_data_directory', async () => {
+  const env = makeElectron();
+  env.app.isPackaged = true;
+  const home = '/Users/tester/Library/Application Support/Marina';
+  await boot(env, { home });
+
+  const info = await env.handlers().get('marina:data-home')();
+  assert.equal(info.home, home);
+  assert.equal(info.packaged, true);
+  assert.equal(info.overridden, false);
+  assert.equal(info.pendingFrom, null);
+  assert.ok(path.isAbsolute(info.defaultHome));
 });
 
 test('test_m5_08_ac8_file_picker_returns_the_chosen_package', async () => {
