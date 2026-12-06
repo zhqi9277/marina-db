@@ -211,6 +211,10 @@ Changes to Milvus packaging on `main` check for missing Linux x64 and macOS ARM6
 
 Report bugs and feature requests in [GitHub Issues](https://github.com/zhqi9277/marina-db/issues).
 
+### Release the CLI
+
+Open **Actions → Release → Run workflow** on `main` and choose `patch`, `minor`, or `major`. The workflow runs the tests, bumps `package.json`, tags the commit, publishes to npm with provenance, and creates a GitHub Release with generated notes. It needs an `NPM_TOKEN` repository secret. Engine releases (`engines-*`) are separate and unaffected.
+
 ## License
 
 Marina is released under the [MIT License](./LICENSE).
