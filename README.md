@@ -44,7 +44,13 @@ Marina also ships as a desktop app for macOS, Windows and Linux. Download the in
 - **Windows** — `Marina-<version>-win-x64.exe`. The installer asks for the program folder and a data directory: it defaults to `D:\Marina` when a `D:` drive exists, otherwise `%LOCALAPPDATA%\Marina`.
 - **Linux** — `Marina-<version>-linux-x86_64.AppImage`. Make it executable and run it; there is no install step.
 
-The installers are not code-signed yet: on macOS, right-click Marina and choose Open the first time; on Windows, pick "More info → Run anyway" in SmartScreen. The app keeps database files in its data directory and only uses the network to download engines, fetch the version catalog and check for updates. Set `MARINA_DESKTOP_UPDATES=off` to turn update checks off.
+The installers are not code-signed yet: on macOS, right-click Marina and choose Open the first time; on Windows, pick "More info → Run anyway" in SmartScreen. If macOS reports that Marina is damaged, clear the quarantine flag once and open it again:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Marina.app
+```
+
+The app keeps database files in its data directory and only uses the network to download engines, fetch the version catalog and check for updates. Set `MARINA_DESKTOP_UPDATES=off` to turn update checks off.
 
 ## Quick start
 

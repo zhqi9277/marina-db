@@ -4,6 +4,7 @@ artifactName: Marina-${version}-${os}-${arch}.${ext}
 directories:
   output: release
   buildResources: build
+afterPack: build/after-pack.cjs
 files:
   - main/**/*
   - preload/**/*
