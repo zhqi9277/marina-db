@@ -39,7 +39,8 @@
     "bin",
     "src",
     "assets",
-    "README.md"
+    "README.md",
+    "README.zh-CN.md"
   ],
   "publishConfig": {
     "registry": "https://registry.npmjs.org",

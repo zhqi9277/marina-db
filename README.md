@@ -38,24 +38,31 @@ Run `marina remote` for an overview or `marina remote <db>` for the full list of
 
 ## Quick start
 
-You'll need Git, Node.js **18.17 or newer**, and `tar` on your PATH. Run these commands from a terminal to install Redis 7, start it, and check the connection.
+You'll need Node.js **18.17 or newer** and `tar` on your PATH. Install Marina from npm, then install Redis 7, start it, and check the connection.
 
 On a HarmonyOS PC, follow the [experimental build and installation steps](#experimental-harmonyos-pc-support).
 
 ```sh
-git clone https://github.com/zhqi9277/marina-db.git
-cd marina-db
+npm install -g marina-db
 
-node bin/marina.js remote redis
-node bin/marina.js install redis@7
-node bin/marina.js start redis@7
-node bin/marina.js exec redis@7 -- ping
+marina remote redis
+marina install redis@7
+marina start redis@7
+marina exec redis@7 -- ping
 # PONG
 ```
 
-Marina verifies the downloaded package and prepares the instance during installation. Use `start` to run the service and `stop` when you're done.
+To try Marina without installing it, run `npx marina-db remote redis`. Marina verifies the downloaded package and prepares the instance during installation. Use `start` to run the service and `stop` when you're done.
 
-### Add `marina` to your PATH
+### Run from a Git checkout
+
+To work on Marina or follow `main`, clone the repository and run it with Node.js. You'll also need Git.
+
+```sh
+git clone https://github.com/zhqi9277/marina-db.git
+cd marina-db
+node bin/marina.js remote redis
+```
 
 Run `npm link` from the checkout to use `marina` as a command. On macOS and Linux, you can also install the launcher into `~/.local/bin`.
 
@@ -65,7 +72,7 @@ export PATH="$HOME/.local/bin:$PATH"
 marina --version
 ```
 
-Use `node bin/marina.js` from the checkout for any example that starts with `marina`.
+When running from a checkout without a launcher, use `node bin/marina.js` for any example that starts with `marina`.
 
 ### Run a vector database locally
 
@@ -81,6 +88,8 @@ For Milvus Standalone, check `marina remote milvus`, then install and start `mil
 Both engines serve HTTP on loopback by default. Press `y` in the dashboard to see the connection URL. To enable Qdrant's separate gRPC port, use `marina config qdrant` to locate the configuration file and set `service.grpc_port`.
 
 ### Update the CLI
+
+For an npm installation, run `npm update -g marina-db`. For a Git checkout:
 
 ```sh
 marina update --check    # Compare your commit with GitHub main
