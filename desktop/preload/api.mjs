@@ -1,0 +1,41 @@
+// Renderer-facing whitelist. No arbitrary command names cross this boundary.
+export function exposeDesktopApi(contextBridge, ipcRenderer) {
+  const invoke = (name, payload = {}) => ipcRenderer.invoke('marina:command', { name, payload });
+
+  contextBridge.exposeInMainWorld('marinaDesktop', {
+    engines: () => invoke('engines.list'),
+    versions: (keys) => invoke('versions.list', { keys }),
+    install: (payload) => invoke('install', payload),
+    use: (payload) => invoke('use', payload),
+    remove: (payload) => invoke('remove', payload),
+    start: (ref) => invoke('instance.start', { ref }),
+    stop: (ref) => invoke('instance.stop', { ref }),
+    restart: (ref) => invoke('instance.restart', { ref }),
+    status: (ref) => invoke('instance.status', { ref }),
+    logs: (ref, lines) => invoke('engine.logs', { ref, lines }),
+    connection: (ref) => invoke('engine.connection', { ref }),
+    changePort: (ref, port) => invoke('settings.port', { ref, port }),
+    changeAccount: (ref, user, password) => invoke('settings.account', { ref, user, password }),
+    autostartStatus: () => invoke('autostart.status'),
+    autostartEnable: (refs) => invoke('autostart.enable', { refs }),
+    autostartDisable: (refs) => invoke('autostart.disable', { refs }),
+    doctor: () => invoke('doctor.run'),
+    onProgress: (callback) => {
+      const listener = (_event, message) => {
+        if (message?.type === 'progress') callback(message.payload);
+      };
+      ipcRenderer.on('marina:event', listener);
+      return () => ipcRenderer.removeListener('marina:event', listener);
+    },
+  });
+}
+
+export function exposeWindowApi(contextBridge, ipcRenderer, platform = 'darwin') {
+  const send = (action) => ipcRenderer.send('marina:window', action);
+  contextBridge.exposeInMainWorld('marinaWindow', {
+    platform,
+    minimize: () => send('minimize'),
+    maximize: () => send('maximize'),
+    close: () => send('close'),
+  });
+}

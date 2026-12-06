@@ -1,0 +1,281 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { registerIpc } from './backend.js';
+import { contentSecurityPolicy } from './csp.js';
+
+const EXTERNAL_PROTOCOLS = new Set(['http:', 'https:']);
+
+export function windowOptions({ preload, dev = false, icon, platform = process.platform } = {}) {
+  return {
+    width: 1280,
+    height: 820,
+    minWidth: 980,
+    minHeight: 640,
+    title: 'Marina',
+    show: false,
+    ...(platform === 'darwin'
+      ? { titleBarStyle: 'hidden', trafficLightPosition: { x: 18, y: 14 } }
+      : { frame: false }),
+    ...(icon ? { icon } : {}),
+    webPreferences: {
+      preload,
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+      spellcheck: false,
+      devTools: Boolean(dev),
+    },
+  };
+}
+
+export function externalWindowOptions({ dev = false } = {}) {
+  return {
+    width: 1100,
+    height: 760,
+    title: 'Marina',
+    show: false,
+    webPreferences: {
+      preload: undefined,
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+      devTools: Boolean(dev),
+    },
+  };
+}
+
+export function trayMenu({ show, quit }) {
+  return [
+    { label: '显示 Marina', click: show },
+    { type: 'separator' },
+    { label: '退出 Marina', click: quit },
+  ];
+}
+
+export function isAppUrl(candidate, appUrl) {
+  try {
+    const next = new URL(candidate);
+    const current = new URL(appUrl);
+    if (current.protocol === 'file:' || next.protocol === 'file:') {
+      return next.protocol === current.protocol
+        && next.pathname === current.pathname
+        && next.search === current.search
+        && next.hash.startsWith(current.hash);
+    }
+    return next.origin === current.origin;
+  } catch {
+    return candidate === appUrl;
+  }
+}
+
+export function externalTarget(url) {
+  try {
+    const parsed = new URL(url);
+    return EXTERNAL_PROTOCOLS.has(parsed.protocol) ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+export function resolveUiEntry({ resourcesPath, mainDir, exists = fs.existsSync } = {}) {
+  if (resourcesPath) {
+    const packaged = path.join(resourcesPath, 'ui', 'index.html');
+    if (exists(packaged)) return packaged;
+  }
+  return path.resolve(mainDir, '..', 'ui', 'dist', 'index.html');
+}
+
+export async function createShell({ electron, backend, uiFile, preload, icon = null, devUrl = null, lock }) {
+  console.log('[marina] createShell');
+  const { app, BrowserWindow, ipcMain, Menu, nativeImage, session, Tray } = electron;
+
+  if (lock === false || (lock === undefined && !app.requestSingleInstanceLock())) {
+    app.quit();
+    return { started: false };
+  }
+
+  const forwardProgress = registerIpc(ipcMain, backend);
+  const entryUrl = devUrl || pathToFileURL(uiFile).href;
+  const externalWindows = new Set();
+  let mainWindow = null;
+  let tray = null;
+  let quitting = false;
+
+  ipcMain.on('marina:window', (_event, action) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (action === 'minimize') mainWindow.minimize();
+    else if (action === 'maximize') {
+      if (mainWindow.isMaximized()) mainWindow.unmaximize();
+      else mainWindow.maximize();
+    } else if (action === 'close') mainWindow.close();
+  });
+
+  if (devUrl) {
+    const devOrigin = new URL(devUrl).origin;
+    const policy = contentSecurityPolicy({ dev: true });
+    session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+      if (!details.url?.startsWith(devOrigin)) {
+        callback({ responseHeaders: details.responseHeaders });
+        return;
+      }
+      callback({
+        responseHeaders: {
+          ...details.responseHeaders,
+          'Content-Security-Policy': [policy],
+        },
+      });
+    });
+  }
+
+  function openExternalWindow(url) {
+    const target = externalTarget(url);
+    if (!target) return null;
+    const existing = [...externalWindows].find(
+      (item) => !item.isDestroyed() && item.webContents.getURL?.() === target,
+    );
+    if (existing) {
+      existing.show();
+      existing.focus();
+      return existing;
+    }
+
+    const window = new BrowserWindow(externalWindowOptions({ dev: Boolean(devUrl) }));
+    externalWindows.add(window);
+    window.show();
+    window.once('ready-to-show', () => window.show());
+    window.on('closed', () => externalWindows.delete(window));
+    window.webContents.on('before-input-event', (event, input) => {
+      if (input.type !== 'keyDown') return;
+      if ((input.alt || input.meta) && input.key === 'ArrowLeft') {
+        event.preventDefault();
+        window.webContents.goBack();
+      } else if ((input.alt || input.meta) && input.key === 'ArrowRight') {
+        event.preventDefault();
+        window.webContents.goForward();
+      } else if ((input.control || input.meta) && input.key.toLowerCase() === 'r') {
+        event.preventDefault();
+        window.reload();
+      } else if (input.key === 'Escape') {
+        event.preventDefault();
+        window.close();
+      }
+    });
+    window.loadURL(target).then(() => {
+      if (!window.isDestroyed()) {
+        window.show();
+        window.focus();
+      }
+    });
+    return window;
+  }
+
+  async function show() {
+    if (quitting) return null;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+      return mainWindow;
+    }
+
+    const window = new BrowserWindow(windowOptions({ preload, dev: Boolean(devUrl), icon }));
+    mainWindow = window;
+    window.show();
+    console.log('[marina] window created and shown');
+    const stopForwarding = forwardProgress(window.webContents);
+
+    window.webContents.on('will-navigate', (event, url) => {
+      if (isAppUrl(url, entryUrl)) return;
+      event.preventDefault();
+      openExternalWindow(url);
+    });
+    window.webContents.setWindowOpenHandler(({ url }) => {
+      openExternalWindow(url);
+      return { action: 'deny' };
+    });
+    window.webContents.on('console-message', (_event, _level, message) => {
+      console.log(`[marina renderer] ${message}`);
+    });
+    window.webContents.on('preload-error', (_event, preloadPath, error) => {
+      console.log(`[marina preload error] ${preloadPath}: ${error.message}`);
+    });
+    window.webContents.on('did-finish-load', () => {
+      window.webContents.executeJavaScript('typeof window.marinaDesktop').then((value) => {
+        console.log(`[marina] desktop bridge: ${value}`);
+      });
+    });
+
+    window.on('close', (event) => {
+      if (quitting) return;
+      event.preventDefault();
+      window.hide();
+    });
+    window.on('closed', () => {
+      stopForwarding();
+      if (mainWindow === window) mainWindow = null;
+    });
+    const reveal = () => {
+      if (!window.isDestroyed()) {
+        window.show();
+        window.focus();
+      }
+    };
+    window.once('ready-to-show', reveal);
+    window.once('did-finish-load', reveal);
+
+    if (devUrl) await window.loadURL(devUrl);
+    else await window.loadFile(uiFile);
+    console.log(`[marina] ui loaded: ${uiFile}`);
+    reveal();
+    return window;
+  }
+
+  function quit() {
+    quitting = true;
+    app.quit();
+  }
+
+  function createTray() {
+    let image = icon ? nativeImage.createFromPath(icon) : nativeImage.createEmpty();
+    if (image && typeof image.resize === 'function') {
+      image = image.resize({ width: 16, height: 16 });
+    }
+    tray = new Tray(image);
+    tray.setToolTip('Marina');
+    tray.setContextMenu(Menu.buildFromTemplate(trayMenu({ show, quit })));
+    tray.on('double-click', show);
+  }
+
+  app.on('second-instance', () => { show(); });
+  app.on('activate', () => { show(); });
+  app.on('before-quit', () => {
+    quitting = true;
+    tray?.destroy?.();
+    for (const window of externalWindows) {
+      if (!window.isDestroyed()) window.destroy();
+    }
+    externalWindows.clear();
+    backend.dispose();
+  });
+  app.on('window-all-closed', (event) => {
+    if (!quitting && tray) event.preventDefault();
+  });
+
+  const window = await show();
+  createTray();
+
+  return {
+    started: true,
+    show,
+    quit,
+    getWindow: () => mainWindow,
+    getTray: () => tray,
+    getExternalWindows: () => [...externalWindows],
+    initialWindow: window,
+  };
+}
