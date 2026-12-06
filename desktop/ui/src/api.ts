@@ -29,5 +29,8 @@ export const api = {
   downloadUpdate: (payload: Parameters<DesktopApi['downloadUpdate']>[0]) => bridge().downloadUpdate(payload),
   openRelease: (url: string) => bridge().openRelease(url),
   openDownload: (file: string) => bridge().openDownload(file),
+  cliInfo: () => bridge().cliInfo(),
+  installCli: () => bridge().installCli(),
+  removeCli: () => bridge().removeCli(),
   onProgress: (callback: (event: import('./types').ProgressEvent) => void) => bridge().onProgress(callback),
 };

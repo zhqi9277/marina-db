@@ -2,11 +2,16 @@
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { api } from '../api';
-import type { AppEnvironment, AppInfo, DownloadResult, UpdateCheck } from '../types';
+import type {
+  AppEnvironment, AppInfo, CliInfo, DownloadResult, UpdateCheck,
+} from '../types';
 
 const { t } = useI18n();
 const info = ref<AppInfo | null>(null);
 const environment = ref<AppEnvironment | null>(null);
+const cli = ref<CliInfo | null>(null);
+const cliBusy = ref(false);
+const cliHint = ref('');
 const update = ref<UpdateCheck | null>(null);
 const checking = ref(false);
 const downloading = ref(false);
@@ -42,13 +47,57 @@ async function check() {
 
 async function load() {
   try {
-    const [app, env] = await Promise.all([api.appInfo(), api.environment()]);
+    const [app, env, launcher] = await Promise.all([api.appInfo(), api.environment(), api.cliInfo()]);
     info.value = app;
     environment.value = env;
+    cli.value = launcher;
     await check();
   } catch (cause) {
     error.value = message(cause);
   }
+}
+
+async function refreshCli() {
+  cli.value = await api.cliInfo();
+}
+
+function pathHint(current: CliInfo) {
+  return current.onPath ? '' : `${t('about.cliPathHint')}\n export PATH="${current.dir}:$PATH"`;
+}
+
+async function installCli() {
+  cliBusy.value = true;
+  error.value = '';
+  try {
+    const result = await api.installCli();
+    await refreshCli();
+    cliHint.value = result.pathUpdated
+      ? t('about.cliPathAdded')
+      : pathHint(requireCli());
+  } catch (cause) {
+    error.value = message(cause);
+  } finally {
+    cliBusy.value = false;
+  }
+}
+
+async function removeCli() {
+  cliBusy.value = true;
+  error.value = '';
+  try {
+    await api.removeCli();
+    await refreshCli();
+    cliHint.value = '';
+  } catch (cause) {
+    error.value = message(cause);
+  } finally {
+    cliBusy.value = false;
+  }
+}
+
+function requireCli() {
+  if (!cli.value) throw new Error('the marina launcher is unavailable');
+  return cli.value;
 }
 
 async function startDownload() {
@@ -99,6 +148,31 @@ onMounted(load);
           <span class="marina-code">{{ info?.downloadDir ?? '—' }}</span>
         </el-descriptions-item>
       </el-descriptions>
+    </div>
+
+    <h3>{{ t('about.cliTitle') }}</h3>
+    <div class="marina-card" style="max-width:760px">
+      <p class="muted" style="margin-top:0">{{ t('about.cliHint') }}</p>
+      <div class="marina-about-actions">
+        <el-tag :type="cli?.installed && !cli?.stale ? 'success' : 'info'">
+          {{ cli?.stale ? t('about.cliStale') : cli?.installed ? t('about.cliInstalled') : t('about.cliMissing') }}
+        </el-tag>
+        <el-tag v-if="cli?.installed && cli?.onPath" type="success">{{ t('about.cliOnPath') }}</el-tag>
+        <el-tag v-else-if="cli?.installed" type="warning">{{ t('about.cliNotOnPath') }}</el-tag>
+        <el-button
+          v-if="!cli?.installed || cli?.stale"
+          type="primary"
+          :disabled="!cli?.available || cliBusy"
+          :loading="cliBusy"
+          @click="installCli"
+        >
+          {{ cli?.stale ? t('about.cliReinstall') : t('about.cliInstall') }}
+        </el-button>
+        <el-button v-else :disabled="cliBusy" :loading="cliBusy" @click="removeCli">{{ t('about.cliRemove') }}</el-button>
+      </div>
+      <p v-if="cli && !cli.available" class="muted">{{ t('about.cliUnavailable') }}</p>
+      <p v-if="cli?.installed" class="marina-code" style="margin-bottom:0">{{ cli.file }}</p>
+      <p v-if="cliHint" class="muted marina-code" style="white-space:pre-wrap">{{ cliHint }}</p>
     </div>
 
     <h3>{{ t('about.changelog') }}</h3>

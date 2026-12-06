@@ -339,3 +339,14 @@ test('test_m4_02_ac2_app_info_reports_desktop_version_and_changelog', async () =
   await Promise.resolve();
   assert.deepEqual(env.opened, [installer]);
 });
+
+test('test_m5_06_ac6_cli_launcher_reported_for_the_packaged_app', async () => {
+  const env = makeElectron();
+  await boot(env);
+  const info = await env.handlers().get('marina:cli-info')();
+  assert.equal(info.platform, process.platform);
+  assert.equal(typeof info.file, 'string');
+  assert.equal(typeof info.dir, 'string');
+  assert.equal(typeof info.installed, 'boolean');
+  assert.equal(info.available, false, 'a source checkout has no bundled CLI');
+});

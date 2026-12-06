@@ -632,6 +632,7 @@ async function cmdAbout(flags) {
 
   const update = info.update;
   if (update.error) warn(`the npm registry could not be checked: ${update.error}`);
+  else if (update.skipped && update.reason === 'desktop') out(`${color.bold('UPDATE')}    bundled with Marina Desktop`);
   else if (update.skipped) out(`${color.bold('UPDATE')}    skipped (--offline)`);
   else if (update.updateAvailable) out(`${color.bold('UPDATE')}    ${color.yellow(update.latest)} available — run ${color.cyan('marina upgrade')}`);
   else out(`${color.bold('UPDATE')}    up to date on npm (${update.latest})`);

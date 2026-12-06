@@ -44,9 +44,10 @@ export function compareVersions(a, b) {
   return 0;
 }
 
-/** How this copy of Marina arrived: a Git checkout, an npm package, or unknown. */
+/** How this copy of Marina arrived: a Git checkout, an npm package, the desktop app, or unknown. */
 export function installMethod({ root = PROJECT_ROOT, exists = fs.existsSync } = {}) {
   if (exists(path.join(root, '.git'))) return 'checkout';
+  if (exists(path.join(root, 'app.asar')) || exists(path.join(root, 'app.asar.unpacked'))) return 'desktop';
   if (root.split(path.sep).includes('node_modules')) return 'npm';
   return 'unknown';
 }
@@ -132,6 +133,10 @@ export async function checkNpmUpdate({
 }
 
 export async function aboutInfo({ checkUpdate = true, limit = 3, timeout, fetch: fetchImpl } = {}) {
+  const method = installMethod();
+  const skipped = (reason) => ({
+    current: VERSION, latest: null, updateAvailable: false, registry: REGISTRY, error: null, skipped: true, reason,
+  });
   return {
     name: 'Marina',
     package: PACKAGE,
@@ -140,14 +145,16 @@ export async function aboutInfo({ checkUpdate = true, limit = 3, timeout, fetch:
     node: process.version,
     platform: process.platform,
     arch: process.arch,
-    install: installMethod(),
+    install: method,
     installRoot: PROJECT_ROOT,
     runtime: dirs.root,
     homepage: HOMEPAGE,
     npm: NPM_PAGE,
-    update: checkUpdate
-      ? await checkNpmUpdate({ timeout, fetch: fetchImpl })
-      : { current: VERSION, latest: null, updateAvailable: false, registry: REGISTRY, error: null, skipped: true },
+    update: method === 'desktop'
+      ? skipped('desktop')
+      : checkUpdate
+        ? await checkNpmUpdate({ timeout, fetch: fetchImpl })
+        : skipped('offline'),
     changelog: readChangelog({ limit }),
   };
 }

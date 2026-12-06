@@ -130,6 +130,26 @@ export interface DownloadResult {
   skipped: boolean;
 }
 
+export interface CliInfo {
+  file: string;
+  dir: string;
+  installed: boolean;
+  stale: boolean;
+  onPath: boolean;
+  available: boolean;
+  exe: string;
+  script: string | null;
+  marinaHome: string | null;
+  platform: string;
+}
+
+export interface CliInstallResult {
+  file: string;
+  changed: boolean;
+  onPath: boolean;
+  pathUpdated: boolean;
+}
+
 export interface InstallPayload {
   ref: string;
   port?: number | null;
@@ -162,6 +182,9 @@ export interface DesktopApi {
   downloadUpdate: (payload: { asset: UpdateAsset; dir: string }) => Promise<DownloadResult>;
   openRelease: (url: string) => void;
   openDownload: (file: string) => void;
+  cliInfo: () => Promise<CliInfo>;
+  installCli: () => Promise<CliInstallResult>;
+  removeCli: () => Promise<{ file: string; removed: boolean }>;
   onProgress: (callback: (event: ProgressEvent) => void) => () => void;
 }
 

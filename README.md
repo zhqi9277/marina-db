@@ -52,6 +52,8 @@ xattr -dr com.apple.quarantine /Applications/Marina.app
 
 The app keeps database files in its data directory and only uses the network to download engines, fetch the version catalog and check for updates. Open **About** in the sidebar to see the current version, the bundled changelog, and check for a newer desktop release; the installer is downloaded into `Marina` under your Downloads folder and then opened for you.
 
+**About → Global command** installs a `marina` launcher for your terminal. It runs the CLI bundled in the app against the same data directory, so you can manage databases without keeping the desktop app open. On macOS and Linux it writes `~/.local/bin/marina` (or `~/bin/marina`) and shows the `PATH` line to add when needed; on Windows it writes `marina.cmd` under `%LOCALAPPDATA%\Marina\bin` and appends that folder to your user `PATH`.
+
 ## Quick start
 
 You'll need Node.js **18.17 or newer** and `tar` on your PATH. Install Marina from npm, then install Redis 7, start it, and check the connection.

@@ -3,7 +3,18 @@
 Notable changes to the Marina CLI and core, published as `@zhqi9277/marina-db`.
 The desktop app keeps its own log in [`desktop/CHANGELOG.md`](desktop/CHANGELOG.md).
 
-## [0.1.8] - 2026-12-06
+## [0.3.0] - 2026-12-06
+
+### Added
+
+- 桌面版可在「关于软件 → 全局命令」中安装 `marina` 命令：使用桌面端内置的 CLI 和同一数据目录，任意终端都能控制数据库，桌面端不必常驻。
+
+### Changed
+
+- `marina about` 识别由桌面版提供的命令：安装方式显示 `desktop`，更新一栏提示 `bundled with Marina Desktop`。
+- `marina upgrade` 对桌面版命令给出明确提示，引导通过桌面版更新。
+
+## [0.2.0] - 2026-12-06
 
 ### Added
 

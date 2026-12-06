@@ -3,6 +3,21 @@
 安装包发布在 [GitHub Releases](https://github.com/zhqi9277/marina-db/releases)，标签为 `desktop-vX.Y.Z`。
 CLI 与核心的变更记录在仓库根目录的 [`CHANGELOG.md`](../CHANGELOG.md)。
 
+## [0.1.4] - 2026-12-06
+
+### Added
+
+- 「关于软件 → 全局命令」：一键安装 `marina` 启动器，使用桌面端内置 CLI 与同一数据目录，任意终端都能控制数据库，桌面端不必常驻。
+  - macOS/Linux 写入 `~/.local/bin/marina`（不可写时用 `~/bin`），不在 PATH 时给出提示。
+  - Windows 写入 `%LOCALAPPDATA%\Marina\bin\marina.cmd` 并加入用户 PATH。
+- Marina 移动或重装后，命令状态会提示重新安装；AppImage 使用原始文件路径，临时挂载点变化不影响启动器。
+
+### Changed
+
+- 实例详情：连接信息改为原地编辑端口、账号和密码，移除重复的设置表单，开机启动移到实例卡片。
+- 抽屉关闭按钮扩大到 40×40，图标放大并加悬停底色，更容易点中。
+- `marina about` 识别桌面版命令（安装方式 `desktop`，更新提示 `bundled with Marina Desktop`），`marina upgrade` 引导通过桌面版更新。
+
 ## [0.1.3] - 2026-12-06
 
 ### Added

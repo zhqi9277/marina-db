@@ -26,7 +26,8 @@ function resolveHome() {
 if (gotLock) {
   const start = async () => {
     console.log('[marina] app ready');
-    const backend = await createBackend({ home: resolveHome() });
+    const home = resolveHome();
+    const backend = await createBackend({ home });
     console.log('[marina] backend ready');
 
     await createShell({
@@ -36,6 +37,7 @@ if (gotLock) {
       preload,
       icon,
       lock: gotLock,
+      home,
       devUrl: process.env.MARINA_UI_DEV_URL || null,
     });
     console.log('[marina] shell ready');

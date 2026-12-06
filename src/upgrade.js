@@ -31,6 +31,7 @@ export async function runUpgrade(
 ) {
   if (help) return out(COMMAND);
   if (method === 'checkout') throw new Error('This Marina runs from a Git checkout — run marina update instead.');
+  if (method === 'desktop') throw new Error('This marina command comes from Marina Desktop. Update the desktop app to update it.');
   if (method !== 'npm') throw new Error('This Marina installation is not managed by npm. Upgrade it through its original installation method.');
 
   const update = await checkUpdate();

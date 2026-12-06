@@ -26,6 +26,9 @@ export function exposeDesktopApi(contextBridge, ipcRenderer) {
     downloadUpdate: (payload) => invoke('update.download', payload),
     openRelease: (url) => ipcRenderer.send('marina:app-open', url),
     openDownload: (file) => ipcRenderer.send('marina:app-open-file', file),
+    cliInfo: () => ipcRenderer.invoke('marina:cli-info'),
+    installCli: () => ipcRenderer.invoke('marina:cli-install'),
+    removeCli: () => ipcRenderer.invoke('marina:cli-remove'),
     onProgress: (callback) => {
       const listener = (_event, message) => {
         if (message?.type === 'progress') callback(message.payload);

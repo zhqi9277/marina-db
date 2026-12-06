@@ -94,9 +94,9 @@ test('test_m1_05_ac5_preload_exposes_only_named_methods', () => {
   assert.equal(api.doctor(), 'doctor.run');
   assert.deepEqual(Object.keys(api).sort(), [
     'appInfo', 'autostartDisable', 'autostartEnable', 'autostartStatus', 'changeAccount', 'changePort',
-    'checkUpdate', 'connection', 'doctor', 'downloadUpdate', 'engines', 'environment', 'install',
-    'logs', 'onProgress', 'openDownload', 'openRelease', 'remove',
-    'restart', 'start', 'status', 'stop', 'use', 'versions',
+    'checkUpdate', 'cliInfo', 'connection', 'doctor', 'downloadUpdate', 'engines', 'environment',
+    'install', 'installCli', 'logs', 'onProgress', 'openDownload', 'openRelease',
+    'remove', 'removeCli', 'restart', 'start', 'status', 'stop', 'use', 'versions',
   ].sort());
 
   const windowCalls = [];

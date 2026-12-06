@@ -46,6 +46,17 @@ function bridge() {
     downloadUpdate: vi.fn(async () => ({ file: '/tmp/marina-downloads/Marina/Marina.dmg', bytes: 1, skipped: false })),
     openRelease: vi.fn(),
     openDownload: vi.fn(),
+    cliInfo: vi.fn(async () => ({
+      file: '/Users/tester/.local/bin/marina', dir: '/Users/tester/.local/bin', installed: false,
+      stale: false, onPath: false, available: true,
+      exe: '/Applications/Marina.app/Contents/MacOS/Marina',
+      script: '/Applications/Marina.app/Contents/Resources/bin/marina.js',
+      marinaHome: null, platform: 'darwin',
+    })),
+    installCli: vi.fn(async () => ({
+      file: '/Users/tester/.local/bin/marina', changed: true, onPath: false, pathUpdated: false,
+    })),
+    removeCli: vi.fn(async () => ({ file: '/Users/tester/.local/bin/marina', removed: true })),
     onProgress: vi.fn(() => () => {}),
   };
 }
@@ -114,6 +125,8 @@ describe('Marina desktop UI', () => {
     expect(wrapper.text()).toContain('/tmp/marina-runtime');
     expect(wrapper.text()).toContain('已是最新版本');
     expect(wrapper.text()).toContain('ad-hoc sign');
+    expect(wrapper.text()).toContain('全局命令');
+    expect(wrapper.text()).toContain('安装 marina 命令');
     expect(api.checkUpdate).toHaveBeenCalledWith({ current: '0.1.3', platform: 'darwin', arch: 'arm64' });
   });
 });

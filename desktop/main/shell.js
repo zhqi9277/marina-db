@@ -1,13 +1,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFile } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 import { registerIpc } from './backend.js';
 import { contentSecurityPolicy } from './csp.js';
 import { readChangelog } from '../../src/about.js';
+import {
+  installLauncher, launcherDirs, launcherStatus, removeLauncher,
+} from '../core/cli.js';
 
 const EXTERNAL_PROTOCOLS = new Set(['http:', 'https:']);
 const PROJECT_URL = 'https://github.com/zhqi9277/marina-db';
 const DESKTOP_CHANGELOG = fileURLToPath(new URL('../CHANGELOG.md', import.meta.url));
+const execFileAsync = promisify(execFile);
 
 export function windowOptions({ preload, dev = false, icon, platform = process.platform } = {}) {
   return {
@@ -93,7 +99,7 @@ export function resolveUiEntry({ resourcesPath, mainDir, exists = fs.existsSync 
   return path.resolve(mainDir, '..', 'ui', 'dist', 'index.html');
 }
 
-export async function createShell({ electron, backend, uiFile, preload, icon = null, devUrl = null, lock }) {
+export async function createShell({ electron, backend, uiFile, preload, icon = null, devUrl = null, lock, home = null }) {
   console.log('[marina] createShell');
   const { app, BrowserWindow, ipcMain, Menu, nativeImage, session, shell, Tray } = electron;
 
@@ -106,9 +112,64 @@ export async function createShell({ electron, backend, uiFile, preload, icon = n
   const entryUrl = devUrl || pathToFileURL(uiFile).href;
   const externalWindows = new Set();
   const downloadDir = path.join(app.getPath('downloads'), 'Marina');
+  const cliDir = launcherDirs({ platform: process.platform })[0];
+  const cliExe = process.env.APPIMAGE || app.getPath('exe');
+  const cliScript = process.resourcesPath ? path.join(process.resourcesPath, 'bin', 'marina.js') : null;
   let mainWindow = null;
   let tray = null;
   let quitting = false;
+
+  async function addUserPath(dir) {
+    const entries = (process.env.PATH || '').split(';').filter(Boolean);
+    if (entries.some((entry) => path.resolve(entry) === path.resolve(dir))) return false;
+    const quoted = dir.replace(/'/g, "''");
+    const script = [
+      `$dir='${quoted}'`,
+      "$current=[Environment]::GetEnvironmentVariable('Path','User')",
+      "if ($null -eq $current) { $current='' }",
+      `if ($current.Split(';') -notcontains $dir) { [Environment]::SetEnvironmentVariable('Path', ($current.TrimEnd(';') + ';' + $dir).TrimStart(';'), 'User') }`,
+    ].join('; ');
+    await execFileAsync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { timeout: 15000 });
+    return true;
+  }
+
+  ipcMain.handle('marina:cli-info', () => ({
+    ...launcherStatus({
+      platform: process.platform,
+      dir: cliDir,
+      exe: cliExe,
+      pathValue: process.env.PATH || '',
+    }),
+    available: Boolean(cliScript && fs.existsSync(cliScript)),
+    exe: cliExe,
+    script: cliScript,
+    marinaHome: home || null,
+    platform: process.platform,
+  }));
+
+  ipcMain.handle('marina:cli-install', async () => {
+    if (!cliScript || !fs.existsSync(cliScript)) throw new Error('This build does not include the marina CLI.');
+    const result = installLauncher({
+      platform: process.platform,
+      dir: cliDir,
+      exe: cliExe,
+      script: cliScript,
+      marinaHome: home || null,
+    });
+    const pathUpdated = process.platform === 'win32' ? await addUserPath(cliDir) : false;
+    return {
+      ...result,
+      onPath: launcherStatus({
+        platform: process.platform,
+        dir: cliDir,
+        exe: cliExe,
+        pathValue: process.env.PATH || '',
+      }).onPath,
+      pathUpdated,
+    };
+  });
+
+  ipcMain.handle('marina:cli-remove', () => removeLauncher({ platform: process.platform, dir: cliDir }));
 
   ipcMain.handle('marina:app-info', () => ({
     name: app.getName(),

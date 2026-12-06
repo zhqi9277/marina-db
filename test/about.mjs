@@ -137,6 +137,11 @@ test('test_about_05_install_method_distinguishes_checkout_npm_and_unknown', (t) 
   const packaged = path.join(dir, 'node_modules', '@zhqi9277', 'marina-db');
   fs.mkdirSync(packaged, { recursive: true });
   assert.equal(installMethod({ root: packaged }), 'npm');
+
+  const bundled = path.join(dir, 'Marina.app', 'Contents', 'Resources');
+  fs.mkdirSync(bundled, { recursive: true });
+  fs.writeFileSync(path.join(bundled, 'app.asar'), '');
+  assert.equal(installMethod({ root: bundled }), 'desktop');
 });
 
 test('test_about_06_cli_about_offline_uses_package_version_and_changelog', (t) => {

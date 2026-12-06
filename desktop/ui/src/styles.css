@@ -292,6 +292,53 @@ body {
   margin-bottom: 12px;
 }
 
+.marina-detail-head {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.marina-detail-head h3 { margin: 0; }
+
+.marina-detail-autostart {
+  align-items: center;
+  border-top: 1px solid var(--marina-border);
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
+.el-drawer__header {
+  align-items: center;
+  margin-bottom: 12px;
+  padding: 18px 18px 8px 24px;
+}
+
+.el-drawer__title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.el-drawer__close-btn {
+  align-items: center;
+  border-radius: 8px;
+  display: inline-flex;
+  height: 40px;
+  justify-content: center;
+  margin: -6px -6px -6px 0;
+  width: 40px;
+}
+
+.el-drawer__close-btn:hover {
+  background: var(--marina-border);
+}
+
+.el-drawer__close-btn .el-icon {
+  font-size: 20px;
+}
+
 .marina-about-head strong { font-size: 18px; }
 .marina-about-head p { margin: 2px 0 0; }
 .marina-about-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
