@@ -77,6 +77,11 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
+          [ -n "$CSC_LINK" ] || unset CSC_LINK
+          [ -n "$CSC_KEY_PASSWORD" ] || unset CSC_KEY_PASSWORD
+          [ -n "$APPLE_ID" ] || unset APPLE_ID
+          [ -n "$APPLE_APP_SPECIFIC_PASSWORD" ] || unset APPLE_APP_SPECIFIC_PASSWORD
+          [ -n "$APPLE_TEAM_ID" ] || unset APPLE_TEAM_ID
           if [ "$RUNNER_OS" = "macOS" ]; then
             notarize_flag=""
             if [ -n "$APPLE_ID" ] && [ -n "$CSC_LINK" ]; then
@@ -103,10 +108,10 @@ jobs:
         run: |
           for file in package*.log; do
             [ -f "$file" ] || continue
-            grep -iE '⨯|error|cannot|failed|ENOSPC|EACCES|ENOENT' "$file" | tail -6 | while IFS= read -r line; do
+            grep -iE '⨯|error|cannot|failed|warning|ENOSPC|EACCES|ENOENT' "$file" | tail -8 | while IFS= read -r line; do
               echo "::error::[$file] $(printf '%s' "$line" | cut -c1-380)"
             done
-            tail -6 "$file" | while IFS= read -r line; do
+            grep -A6 'Error output:' "$file" | head -10 | while IFS= read -r line; do
               echo "::error::[$file] $(printf '%s' "$line" | cut -c1-380)"
             done
           done
