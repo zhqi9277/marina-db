@@ -3,6 +3,12 @@
 安装包发布在 [GitHub Releases](https://github.com/zhqi9277/marina-db/releases)，标签为 `desktop-vX.Y.Z`。
 CLI 与核心的变更记录在仓库根目录的 [`CHANGELOG.md`](../CHANGELOG.md)。
 
+## [0.1.5] - 2026-12-06
+
+### Fixed
+
+- 修复打包后启动崩溃：`resources` 缺少 `package.json`，内置 CLI 读取版本号时报 `ENOENT`。安装包现在同时携带 `package.json` 与 `CHANGELOG.md`，桌面版内置的 `marina --version`、`marina about` 也能正常读取版本和更新日志。
+
 ## [0.1.4] - 2026-12-06
 
 ### Added

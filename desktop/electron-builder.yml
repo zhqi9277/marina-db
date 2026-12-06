@@ -21,6 +21,11 @@ extraResources:
     to: assets
   - from: ../bin
     to: bin
+  # src/core/version.js 从 resources 根目录读取 package.json；内置 CLI 与桌面端共用。
+  - from: ../package.json
+    to: package.json
+  - from: ../CHANGELOG.md
+    to: CHANGELOG.md
 asar: true
 asarUnpack:
   - worker/**/*
