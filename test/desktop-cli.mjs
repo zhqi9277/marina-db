@@ -8,6 +8,9 @@ import test from 'node:test';
 import {
   installLauncher, launcherDirs, launcherFile, launcherScript, launcherStatus, removeLauncher,
 } from '../desktop/core/cli.js';
+import {
+  loginShellPath, mergePath, pathCommand, shellRcFile,
+} from '../desktop/core/shellenv.js';
 
 const posix = process.platform !== 'win32';
 
@@ -104,4 +107,39 @@ test('test_m5_05_ac5_generated_posix_launcher_passes_arguments', { skip: !posix 
   const result = spawnSync(file, ['--version', 'a b'], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.trim(), 'marina.js --version a b');
+});
+
+test('test_m5_10_ac10_cli_path_follows_the_login_shell', async () => {
+  assert.equal(
+    mergePath(['/usr/bin:/Users/x/.local/bin', '/usr/bin:/bin'], { platform: 'darwin' }),
+    '/usr/bin:/Users/x/.local/bin:/bin',
+  );
+  assert.equal(mergePath(['profile banner\n/usr/bin'], { platform: 'darwin' }), '/usr/bin');
+  assert.equal(shellRcFile({ platform: 'darwin', shell: '/bin/zsh', home: '/Users/x' }), path.join('/Users/x', '.zshrc'));
+  assert.equal(shellRcFile({ platform: 'linux', shell: '/bin/bash', home: '/home/x' }), path.join('/home/x', '.bashrc'));
+  assert.equal(shellRcFile({ platform: 'darwin', shell: '/bin/bash', home: '/Users/x' }), path.join('/Users/x', '.bash_profile'));
+  assert.equal(shellRcFile({ platform: 'win32', shell: 'C:\\Windows\\System32\\cmd.exe' }), null);
+  assert.equal(
+    pathCommand({ platform: 'darwin', shell: '/bin/zsh', dir: '/Users/x/.local/bin' }),
+    'export PATH="/Users/x/.local/bin:$PATH"',
+  );
+  assert.equal(
+    pathCommand({ platform: 'linux', shell: '/usr/bin/fish', dir: '/home/x/.local/bin' }),
+    'set -gx PATH "/home/x/.local/bin" $PATH',
+  );
+
+  const merged = await loginShellPath({
+    platform: 'darwin',
+    shell: '/bin/zsh',
+    current: '/usr/bin',
+    run: async () => ({ stdout: '/Users/x/.local/bin:/usr/bin\n' }),
+  });
+  assert.equal(merged, '/Users/x/.local/bin:/usr/bin');
+  const fallback = await loginShellPath({
+    platform: 'darwin',
+    shell: '/bin/zsh',
+    current: '/usr/bin',
+    run: async () => { throw new Error('shell failed'); },
+  });
+  assert.equal(fallback, '/usr/bin');
 });

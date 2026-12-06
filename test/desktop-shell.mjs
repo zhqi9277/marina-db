@@ -7,6 +7,7 @@ import test from 'node:test';
 
 const { contentSecurityPolicy, contentSecurityPolicyHeader } = await import('../desktop/main/csp.js');
 const desktopVersion = JSON.parse(fs.readFileSync(new URL('../desktop/package.json', import.meta.url), 'utf8')).version;
+const { launcherDirs } = await import('../desktop/core/cli.js');
 const {
   createShell,
   externalTarget,
@@ -160,6 +161,7 @@ async function boot(env, overrides = {}) {
     uiFile: '/tmp/marina-ui/index.html',
     preload: '/tmp/marina-preload/index.mjs',
     icon: '/tmp/marina-assets/logo.png',
+    cliPath: async () => process.env.PATH || '',
     ...overrides,
   });
 }
@@ -355,6 +357,18 @@ test('test_m5_06_ac6_cli_launcher_reported_for_the_packaged_app', async () => {
   assert.equal(typeof info.dir, 'string');
   assert.equal(typeof info.installed, 'boolean');
   assert.equal(info.available, false, 'a source checkout has no bundled CLI');
+});
+
+test('test_m5_09_ac9_cli_info_reads_the_login_shell_path', async () => {
+  const env = makeElectron();
+  const dir = launcherDirs({ platform: process.platform })[0];
+  await boot(env, { cliPath: async () => [dir, '/usr/bin'].join(path.delimiter) });
+
+  const info = await env.handlers().get('marina:cli-info')();
+  assert.equal(info.onPath, true, 'the launcher directory is found through the login shell PATH');
+  assert.ok(info.pathFix.includes(dir));
+  if (process.platform === 'win32') assert.equal(info.rcFile, null);
+  else assert.ok(path.isAbsolute(info.rcFile));
 });
 
 test('test_desktop_datadir_04_main_reports_the_full_data_directory', async () => {

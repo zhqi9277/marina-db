@@ -56,7 +56,7 @@ function bridge() {
       stale: false, onPath: false, available: true,
       exe: '/Applications/Marina.app/Contents/MacOS/Marina',
       script: '/Applications/Marina.app/Contents/Resources/bin/marina.js',
-      marinaHome: null, platform: 'darwin',
+      marinaHome: null, platform: 'darwin', rcFile: null, pathFix: '',
     })),
     installCli: vi.fn(async () => ({
       file: '/Users/tester/.local/bin/marina', changed: true, onPath: false, pathUpdated: false,

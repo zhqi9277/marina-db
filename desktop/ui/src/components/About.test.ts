@@ -28,6 +28,7 @@ function bridge() {
     cliInfo: vi.fn(async () => ({
       file: '/tmp/bin/marina', dir: '/tmp/bin', installed: true, stale: false, onPath: true, available: true,
       exe: '/Applications/Marina.app/Contents/MacOS/Marina', script: null, marinaHome: null, platform: 'darwin',
+      rcFile: '/Users/tester/.zshrc', pathFix: 'export PATH="/tmp/bin:$PATH"',
     })),
     checkUpdate: vi.fn(async () => ({
       current: '0.1.6',
@@ -110,5 +111,26 @@ describe('Data directory', () => {
     await flushPromises();
 
     expect(api.changeDataHome).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Global command', () => {
+  beforeEach(() => {
+    i18n.global.locale.value = 'zh';
+  });
+
+  it('test_desktop_cli_01_about_shows_the_path_fix_when_the_directory_is_missing', async () => {
+    const api = bridge();
+    const info = await api.cliInfo();
+    api.cliInfo.mockResolvedValue({ ...info, onPath: false });
+    window.marinaDesktop = api as unknown as DesktopApi;
+
+    const wrapper = mount(About, { global: { plugins: [ElementPlus, i18n] } });
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('目录不在 PATH 中');
+    expect(wrapper.text()).toContain('/Users/tester/.zshrc');
+    expect(wrapper.text()).toContain('export PATH="/tmp/bin:$PATH"');
+    expect(wrapper.text()).toContain('复制命令');
   });
 });

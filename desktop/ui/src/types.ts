@@ -149,12 +149,16 @@ export interface CliInfo {
   script: string | null;
   marinaHome: string | null;
   platform: string;
+  rcFile: string | null;
+  pathFix: string;
 }
 
 export interface CliInstallResult {
   file: string;
   changed: boolean;
   onPath: boolean;
+  rcFile: string | null;
+  pathFix: string;
   pathUpdated: boolean;
 }
 

@@ -14,6 +14,7 @@ CLI 与核心的变更记录在仓库根目录的 [`CHANGELOG.md`](../CHANGELOG.
 ### Fixed
 
 - 升级后不再把数据库留在应用包内：检测到旧版 `resources/runtime` 时，启动阶段迁移到新的数据目录，并按新路径重新生成实例配置与全局命令启动器。
+- 修正「全局命令」误报「目录不在 PATH 中」：改为按登录 shell 的 PATH 判断，macOS 从 Finder 启动时不再受 launchd 最小 PATH 影响；确实没有加入 PATH 时，卡片里直接显示要粘贴的命令、对应的 shell 配置文件（如 `~/.zshrc`）并可一键复制。
 
 ## [0.1.8] - 2026-12-06
 

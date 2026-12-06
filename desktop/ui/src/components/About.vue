@@ -15,6 +15,7 @@ const homeCopied = ref(false);
 const cli = ref<CliInfo | null>(null);
 const cliBusy = ref(false);
 const cliHint = ref('');
+const pathCopied = ref(false);
 const update = ref<UpdateCheck | null>(null);
 const checking = ref(false);
 const downloading = ref(false);
@@ -54,18 +55,21 @@ async function check() {
 }
 
 async function load() {
+  // the launcher check starts a login shell, so the rest of the page renders first
+  const launcher = api.cliInfo().then(
+    (value) => { cli.value = value; },
+    (cause) => { error.value = message(cause); },
+  );
   try {
-    const [app, env, launcher, homeInfo] = await Promise.all([
-      api.appInfo(), api.environment(), api.cliInfo(), api.dataHome(),
-    ]);
+    const [app, env, homeInfo] = await Promise.all([api.appInfo(), api.environment(), api.dataHome()]);
     info.value = app;
     environment.value = env;
-    cli.value = launcher;
     dataHome.value = homeInfo;
     await check();
   } catch (cause) {
     error.value = message(cause);
   }
+  await launcher;
 }
 
 async function copyHome() {
@@ -95,8 +99,16 @@ async function refreshCli() {
   cli.value = await api.cliInfo();
 }
 
-function pathHint(current: CliInfo) {
-  return current.onPath ? '' : `${t('about.cliPathHint')}\n export PATH="${current.dir}:$PATH"`;
+async function copyPathFix() {
+  const command = cli.value?.pathFix;
+  if (!command) return;
+  try {
+    await navigator.clipboard.writeText(command);
+  } catch {
+    return;
+  }
+  pathCopied.value = true;
+  setTimeout(() => { pathCopied.value = false; }, 1500);
 }
 
 async function installCli() {
@@ -105,9 +117,8 @@ async function installCli() {
   try {
     const result = await api.installCli();
     await refreshCli();
-    cliHint.value = result.pathUpdated
-      ? t('about.cliPathAdded')
-      : pathHint(requireCli());
+    // a missing PATH is reported by the block below, not by this message
+    cliHint.value = result.pathUpdated ? t('about.cliPathAdded') : '';
   } catch (cause) {
     error.value = message(cause);
   } finally {
@@ -127,11 +138,6 @@ async function removeCli() {
   } finally {
     cliBusy.value = false;
   }
-}
-
-function requireCli() {
-  if (!cli.value) throw new Error('the marina launcher is unavailable');
-  return cli.value;
 }
 
 async function startUpdate() {
@@ -232,7 +238,16 @@ onMounted(load);
       </div>
       <p v-if="cli && !cli.available" class="muted">{{ t('about.cliUnavailable') }}</p>
       <p v-if="cli?.installed" class="marina-code" style="margin-bottom:0">{{ cli.file }}</p>
-      <p v-if="cliHint" class="muted marina-code" style="white-space:pre-wrap">{{ cliHint }}</p>
+      <div v-if="cli?.installed && !cli?.onPath" class="marina-cli-fix">
+        <p class="muted" style="margin:0 0 6px">
+          {{ t('about.cliPathHint', { file: cli.rcFile ?? t('about.cliPathShell') }) }}
+        </p>
+        <p class="marina-code marina-cli-command">{{ cli.pathFix }}</p>
+        <el-button size="small" link @click="copyPathFix">
+          {{ pathCopied ? t('about.cliPathCopied') : t('about.cliPathCopy') }}
+        </el-button>
+      </div>
+      <p v-if="cliHint" class="muted">{{ cliHint }}</p>
     </div>
 
     <h3>{{ t('about.changelog') }}</h3>

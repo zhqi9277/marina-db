@@ -11,6 +11,7 @@ import { readChangelog } from '../../src/about.js';
 import {
   installLauncher, launcherDirs, launcherStatus, removeLauncher,
 } from '../core/cli.js';
+import { loginShellPath, pathCommand, shellRcFile } from '../core/shellenv.js';
 import { systemLog } from '../../src/core/systemlog.js';
 
 const EXTERNAL_PROTOCOLS = new Set(['http:', 'https:']);
@@ -102,7 +103,9 @@ export function resolveUiEntry({ resourcesPath, mainDir, exists = fs.existsSync 
   return path.resolve(mainDir, '..', 'ui', 'dist', 'index.html');
 }
 
-export async function createShell({ electron, backend, uiFile, preload, icon = null, devUrl = null, lock, home = null }) {
+export async function createShell({
+  electron, backend, uiFile, preload, icon = null, devUrl = null, lock, home = null, cliPath = null,
+}) {
   console.log('[marina] createShell');
   const { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, session, shell, Tray } = electron;
 
@@ -118,6 +121,12 @@ export async function createShell({ electron, backend, uiFile, preload, icon = n
   const cliDir = launcherDirs({ platform: process.platform })[0];
   const cliExe = process.env.APPIMAGE || app.getPath('exe');
   const cliScript = process.resourcesPath ? path.join(process.resourcesPath, 'bin', 'marina.js') : null;
+  let shellPath = null;
+  const cliPathValue = () => {
+    if (cliPath) return Promise.resolve(cliPath());
+    if (!shellPath) shellPath = loginShellPath();
+    return shellPath;
+  };
   let mainWindow = null;
   let tray = null;
   let quitting = false;
@@ -146,20 +155,26 @@ export async function createShell({ electron, backend, uiFile, preload, icon = n
     return result.filePaths[0];
   });
 
-  ipcMain.handle('marina:cli-info', () => ({
-    ...launcherStatus({
-      platform: process.platform,
-      dir: cliDir,
+  async function cliStatus() {
+    return {
+      ...launcherStatus({
+        platform: process.platform,
+        dir: cliDir,
+        exe: cliExe,
+        pathValue: await cliPathValue(),
+        marinaHome: home || null,
+      }),
+      available: Boolean(cliScript && fs.existsSync(cliScript)),
       exe: cliExe,
-      pathValue: process.env.PATH || '',
+      script: cliScript,
       marinaHome: home || null,
-    }),
-    available: Boolean(cliScript && fs.existsSync(cliScript)),
-    exe: cliExe,
-    script: cliScript,
-    marinaHome: home || null,
-    platform: process.platform,
-  }));
+      platform: process.platform,
+      rcFile: shellRcFile({ platform: process.platform }),
+      pathFix: pathCommand({ platform: process.platform, dir: cliDir }),
+    };
+  }
+
+  ipcMain.handle('marina:cli-info', () => cliStatus());
 
   ipcMain.handle('marina:cli-install', async () => {
     if (!cliScript || !fs.existsSync(cliScript)) throw new Error('This build does not include the marina CLI.');
@@ -171,16 +186,14 @@ export async function createShell({ electron, backend, uiFile, preload, icon = n
       marinaHome: home || null,
     });
     const pathUpdated = process.platform === 'win32' ? await addUserPath(cliDir) : false;
+    const status = await cliStatus();
     return {
       ...result,
-      onPath: launcherStatus({
-        platform: process.platform,
-        dir: cliDir,
-        exe: cliExe,
-        pathValue: process.env.PATH || '',
-        marinaHome: home || null,
-      }).onPath,
+      // the installer updates the user PATH, which the running process cannot see
+      onPath: pathUpdated || status.onPath,
       pathUpdated,
+      rcFile: status.rcFile,
+      pathFix: status.pathFix,
     };
   });
 
