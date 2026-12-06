@@ -19,7 +19,17 @@
 
 Marina manages eight local database engines for development, covering SQL, document and key-value storage, caching, and vector search. It installs prebuilt packages, keeps multiple versions side by side, and gives you a keyboard-driven terminal dashboard for everyday operations.
 
-[Supported databases](#supported-databases) · [Quick start](#quick-start) · [Supported platforms](#supported-platforms) · [Command reference](#command-reference) · [Development](#development)
+[Supported databases](#supported-databases) · [Releases](#download-and-releases) · [Quick start](#quick-start) · [Supported platforms](#supported-platforms) · [Command reference](#command-reference) · [Development](#development)
+
+## Download and releases
+
+| Component | Published as |
+| --- | --- |
+| CLI and core | npm package [`@zhqi9277/marina-db`](https://www.npmjs.com/package/@zhqi9277/marina-db), plus GitHub Releases tagged `v*` |
+| Desktop app | GitHub Releases tagged `desktop-v*`: a `.dmg` for macOS arm64 and x64, a `.exe` for Windows x64 and an `.AppImage` for Linux x64, each with `latest*.yml` update manifests |
+| Engine archives | `engines-<database>` GitHub Releases, referenced by the published catalog |
+
+Desktop installers are built by CI on macOS 15, Windows Server 2022 and Ubuntu 22.04. Since 0.1.10 the CLI and the desktop app share one version number, so `v0.1.10` and `desktop-v0.1.10` are the same release; earlier CLI releases were auto-incremented and the npm package reached 0.3.2 that way. [Latest CLI release](https://github.com/zhqi9277/marina-db/releases?q=v) · [Latest desktop release](https://github.com/zhqi9277/marina-db/releases?q=desktop-v)
 
 ## Supported databases
 
@@ -41,8 +51,10 @@ Run `marina remote` for an overview or `marina remote <db>` for the full list of
 Marina also ships as a desktop app for macOS, Windows and Linux. Download the installer for your system from [Desktop releases](https://github.com/zhqi9277/marina-db/releases?q=desktop-v):
 
 - **macOS** — `Marina-<version>-mac-arm64.dmg` for Apple Silicon, `Marina-<version>-mac-x64.dmg` for Intel Macs. Open the disk image and drag Marina into Applications.
-- **Windows** — `Marina-<version>-win-x64.exe`. The installer asks for the program folder and a data directory: it defaults to `D:\Marina` when a `D:` drive exists, otherwise `%LOCALAPPDATA%\Marina`.
+- **Windows** — `Marina-<version>-win-x64.exe`. The installer has one page for the program folder and one for the data directory, where the full path is editable and remembered across upgrades; it defaults to `D:\Marina` when a `D:` drive exists, otherwise `%LOCALAPPDATA%\Marina`.
 - **Linux** — `Marina-<version>-linux-x86_64.AppImage`. Make it executable and run it; there is no install step.
+
+The app never writes databases inside its own installation folder, so installing a new version cannot delete them. The data directory defaults to `~/Library/Application Support/Marina` on macOS, `~/.local/share/marina` (or `$XDG_DATA_HOME/marina`) on Linux, and `%APPDATA%\Marina` when no installer choice exists on Windows. macOS and Linux ask for it in a setup window on first launch, Windows takes it from the installer page, and builds that kept data in `resources/runtime` are migrated automatically. In **About → Data directory** you can copy the full path or use **Change data directory…** to move it — stop running databases first. Set `MARINA_HOME` to override the choice.
 
 The installers are not code-signed yet: on macOS, right-click Marina and choose Open the first time; on Windows, pick "More info → Run anyway" in SmartScreen. If macOS reports that Marina is damaged, clear the quarantine flag once and open it again:
 
@@ -50,7 +62,7 @@ The installers are not code-signed yet: on macOS, right-click Marina and choose 
 xattr -dr com.apple.quarantine /Applications/Marina.app
 ```
 
-The app keeps database files in its data directory and only uses the network to download engines, fetch the version catalog and check for updates. Open **About** in the sidebar to see the current version, the bundled changelog, and check for a newer desktop release; the installer is downloaded into `Marina` under your Downloads folder and then opened for you.
+The app keeps database files in its chosen data directory and only uses the network to download engines, fetch the version catalog and check for updates. Open **About → Online update** to see the current version, the bundled changelog, and check for a newer desktop release. An update downloads the complete installer for your platform (about 100 MB) into a `Marina` folder under Downloads, checks the byte count, and opens it; installing keeps the data directory and every managed database in place.
 
 **About → Global command** installs a `marina` launcher for your terminal. It runs the CLI bundled in the app against the same data directory, so you can manage databases without keeping the desktop app open. On macOS and Linux it writes `~/.local/bin/marina` (or `~/bin/marina`) and shows the `PATH` line to add when needed; on Windows it writes `marina.cmd` under `%LOCALAPPDATA%\Marina\bin` and appends that folder to your user `PATH`.
 
@@ -200,7 +212,7 @@ marina install redis@7.4.11 --file ./redis-7.4.11-linux-x64.tar.gz
 
 ## Local data
 
-Marina uses `runtime/` when the checkout is writable. It falls back to `~/.marina` in a read-only installation. Set `MARINA_HOME` to choose another runtime directory.
+Marina uses `runtime/` when the checkout is writable. It falls back to `~/.marina` in a read-only installation. Set `MARINA_HOME` to choose another runtime directory. The desktop app uses the data directory described under [Desktop app](#desktop-app) with the same layout, and its bundled CLI reads that directory through `MARINA_HOME`.
 
 | Path under the runtime directory | Contents |
 | --- | --- |
@@ -242,6 +254,10 @@ Report bugs and feature requests in [GitHub Issues](https://github.com/zhqi9277/
 ### Release the CLI
 
 Every push to `main` that changes `bin/`, `src/`, `assets/`, `package.json`, `CHANGELOG.md`, or a README runs the tests, bumps the patch version, tags the commit, publishes to npm with provenance, and creates a GitHub Release with generated notes. Add `#minor` or `#major` to the commit message for a larger bump, or `[skip release]` to skip publishing. To choose the bump yourself, open **Actions → Release → Run workflow**. The workflow needs an `NPM_TOKEN` repository secret. Engine releases (`engines-*`) are separate and unaffected.
+
+### Release the desktop app
+
+`desktop-release.yml` builds the installers from the version in `desktop/package.json` and publishes them to the `desktop-v<version>` release, together with the `latest*.yml` manifests the app reads. A push to `main` that touches `desktop/` or `assets/` rebuilds and replaces the assets of the current version, so ship a real update by bumping the root `package.json`, running `node scripts/sync-desktop-version.mjs <version>` to give `desktop/package.json` and `desktop/CHANGELOG.md` the same number, then pushing the `desktop-v<version>` tag. The tag is checked against the packaged version before anything is built, and [desktop/CHANGELOG.md](./desktop/CHANGELOG.md) is bundled into the app and shown under About.
 
 ## License
 

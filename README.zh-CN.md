@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.png" alt="marina logo — 黄色橘子" width="112">
+  <img src="assets/logo.png" alt="marina logo" width="112">
 </p>
 
 <h1 align="center">Marina — 本地数据库的码头</h1>
@@ -28,6 +28,7 @@ Marina 支持 **8 种引擎**，覆盖关系型数据库、文档数据库、键
 
 ## 目录
 
+- [下载与发行版](#下载与发行版)
 - [1. 特性](#1-特性)
 - [2. 快速开始](#2-快速开始)
 - [3. 目录与状态](#3-目录与状态)
@@ -45,6 +46,38 @@ Marina 支持 **8 种引擎**，覆盖关系型数据库、文档数据库、键
 - [15. 开发与测试](#15-开发与测试)
 - [16. 已知限制](#16-已知限制)
 - [17. 安全说明](#17-安全说明)
+
+---
+
+## 下载与发行版
+
+| 组成 | 发布形式 |
+| --- | --- |
+| CLI 与核心 | npm 包 [`@zhqi9277/marina-db`](https://www.npmjs.com/package/@zhqi9277/marina-db)，以及标签为 `v*` 的 GitHub Releases |
+| 桌面版 | 标签为 `desktop-v*` 的 GitHub Releases：macOS arm64/x64 的 `.dmg`、Windows x64 的 `.exe`、Linux x64 的 `.AppImage`，并附 `latest*.yml` 更新清单 |
+| 引擎包 | `engines-<数据库>` Release，发布清单直接引用这些归档 |
+
+桌面安装包由 CI 在 macOS 15、Windows Server 2022、Ubuntu 22.04 上构建。从 0.1.10 起 CLI 与桌面版共用一个版本号，`v0.1.10` 与 `desktop-v0.1.10` 是同一次发布；更早的 CLI 版本由发布流水线自动递增，npm 上的 0.3.2 即由此而来。[最新 CLI 发行版](https://github.com/zhqi9277/marina-db/releases?q=v) · [最新桌面版](https://github.com/zhqi9277/marina-db/releases?q=desktop-v)
+
+### 桌面版安装
+
+- **macOS**：`Marina-<version>-mac-arm64.dmg`（Apple Silicon）或 `Marina-<version>-mac-x64.dmg`（Intel）。打开镜像，把 Marina 拖进 Applications。
+- **Windows**：`Marina-<version>-win-x64.exe`。安装向导有程序目录和数据目录两页；数据目录页可直接编辑完整路径，升级时沿用上次的选择，存在 `D:` 盘时默认 `D:\Marina`，否则 `%LOCALAPPDATA%\Marina`。
+- **Linux**：`Marina-<version>-linux-x86_64.AppImage`，加执行权限后直接运行，没有安装步骤。
+
+安装包暂未代码签名：macOS 第一次打开需右键选择「打开」；Windows 在 SmartScreen 中选「更多信息 → 仍要运行」。macOS 若提示「已损坏」，清一次隔离标记再打开：
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Marina.app
+```
+
+### 数据目录与在线更新
+
+桌面版不把数据库放在安装目录里，装新版本不会删掉数据。默认位置为 macOS 的 `~/Library/Application Support/Marina`、Linux 的 `~/.local/share/marina`（或 `$XDG_DATA_HOME/marina`）、Windows 在安装向导未指定时的 `%APPDATA%\Marina`。macOS 与 Linux 首次启动会弹窗选择目录，Windows 取安装向导里的选择；旧版留在 `resources/runtime` 的数据会自动迁移过去。`MARINA_HOME` 环境变量优先级最高。
+
+「关于软件 → 数据目录」显示完整路径、可复制，也可以用「更改数据目录…」迁移（迁移前先停掉正在运行的数据库）。「关于软件 → 在线更新」检查 `desktop-v*` 发行版，下载对应平台的完整安装包（约 100MB），校验字节数后打开；数据目录和已装的数据库不受影响。
+
+「关于软件 → 全局命令」可以安装 `marina` 启动器：它用桌面版内置的 CLI 和同一数据目录（通过 `MARINA_HOME`），终端里也能管理数据库，桌面版不必常驻。macOS/Linux 写到 `~/.local/bin/marina`（或 `~/bin/marina`）并给出需要加入的 `PATH` 行；Windows 写到 `%LOCALAPPDATA%\Marina\bin\marina.cmd` 并追加到用户 `PATH`。
 
 ---
 
@@ -677,6 +710,12 @@ npm run marina -- remote   # 不装全局时直接跑
 | `src/engines/*.js` | 数据库引擎驱动 |
 | `src/tui/` | 全屏面板状态、绘制、按键与视图 |
 | `src/ui/` | CLI 颜色、表格、消息和交互输出 |
+
+### 发布 CLI 与桌面版
+
+CLI：推送到 `main` 且改动 `bin/`、`src/`、`assets/`、`package.json`、`CHANGELOG.md` 或 README 时，Release 工作流会跑测试、升补丁版本、打 `v*` 标签、带 provenance 发布到 npm，并生成 GitHub Release 说明。提交信息写 `#minor` / `#major` 可升更大的版本，写 `[skip release]` 跳过发布；也可以在 Actions → Release → Run workflow 里手动选择。工作流需要 `NPM_TOKEN` secret。
+
+桌面版：`desktop-release.yml` 按 `desktop/package.json` 的版本构建三平台安装包，连同 `latest*.yml` 一起发到 `desktop-v<version>` Release。改动 `desktop/` 或 `assets/` 的推送会重建并覆盖当前版本的资产，因此正式发版要先改根 `package.json` 的版本，再执行 `node scripts/sync-desktop-version.mjs <version>` 让 `desktop/package.json` 和 `desktop/CHANGELOG.md` 对齐，最后推 `desktop-v<version>` 标签；开始构建前会校验标签与版本一致。桌面版更新日志见 [`desktop/CHANGELOG.md`](desktop/CHANGELOG.md)，它也随安装包一起发布并在「关于软件」中显示。
 
 ### 构建和发布引擎
 
