@@ -16,6 +16,8 @@ import { clientEnv } from './core/env.js';
 import { runDoctor } from './runtime/doctor.js';
 import * as state from './core/state.js';
 import { VERSION } from './core/version.js';
+import { aboutInfo, readChangelog } from './about.js';
+import { runUpgrade } from './upgrade.js';
 import {
   out, info, ok, warn, fail, hint, table, jsonOut, color, isInteractive, select, isQuiet, setQuiet,
 } from './ui/console.js';
@@ -54,6 +56,10 @@ SERVICE
 TOOLS
   marina update                       sync the CLI checkout to GitHub main
   marina update --check               compare the local and GitHub commits
+  marina about                        version, install path, update status, changelog
+  marina about --json                 machine-readable metadata
+  marina changelog [--limit N]        release notes shipped with this version
+  marina upgrade [--check]            install the latest npm release
   marina exec <db[@ver]> -- -e "select 1"    run the client of that version
   marina which mysql                          resolve a client binary
   marina shims                                install shims into the runtime dir
@@ -67,7 +73,8 @@ FLAGS
   --all    every installed database     --purge   delete the datadir too
   --use / --no-use  switch active after install
   --major 8.0  --installed             filter the remote version list
-  --port N --file path --version v --lines N
+  --port N --file path --version v --lines N --limit N
+  --offline                            skip the npm registry when checking updates
 
 ENV
   MARINA_HOME            install root (default <repo>/runtime, ~/.marina if read-only)
@@ -78,7 +85,7 @@ HOMEPAGE
   https://github.com/zhqi9277/marina-db
 `;
 
-const VALUE_FLAGS = new Set(['port', 'file', 'version', 'lines', 'bin', 'major', 'user', 'password']);
+const VALUE_FLAGS = new Set(['port', 'file', 'version', 'lines', 'bin', 'major', 'user', 'password', 'limit']);
 
 function splitArgv(argv) {
   const idx = argv.indexOf('--');
@@ -593,6 +600,58 @@ function cmdShellenv() {
   out(shellenv());
 }
 
+function parseLimit(value, fallback) {
+  if (value === undefined) return fallback;
+  const limit = Number.parseInt(String(value), 10);
+  if (!Number.isInteger(limit) || limit < 1) throw new Error(`--limit expects a positive number, got "${value}"`);
+  return limit;
+}
+
+function renderChangelog(entries) {
+  const lines = [];
+  for (const entry of entries) {
+    lines.push(color.bold(`${entry.version}${entry.date ? ` — ${entry.date}` : ''}`));
+    for (const section of entry.sections) {
+      if (section.title) lines.push(`  ${color.cyan(section.title)}`);
+      for (const item of section.items) lines.push(`    - ${item}`);
+    }
+    lines.push('');
+  }
+  return lines.join('\n').trimEnd();
+}
+
+async function cmdAbout(flags) {
+  const info = await aboutInfo({ checkUpdate: !flags.offline, limit: parseLimit(flags.limit, 3) });
+  if (flags.json) return jsonOut(info);
+
+  out(`${color.bold('Marina')} ${color.cyan(info.version)}  ${color.gray(info.package)}`);
+  out('');
+  out(`${color.bold('INSTALL')}   ${info.install}  ${color.gray(info.installRoot)}`);
+  out(`${color.bold('RUNTIME')}   ${info.runtime}`);
+  out(`${color.bold('HOST')}      node ${process.versions.node}  ${info.platform}/${info.arch}`);
+
+  const update = info.update;
+  if (update.error) warn(`the npm registry could not be checked: ${update.error}`);
+  else if (update.skipped) out(`${color.bold('UPDATE')}    skipped (--offline)`);
+  else if (update.updateAvailable) out(`${color.bold('UPDATE')}    ${color.yellow(update.latest)} available — run ${color.cyan('marina upgrade')}`);
+  else out(`${color.bold('UPDATE')}    up to date on npm (${update.latest})`);
+
+  out(`${color.bold('HOMEPAGE')}  ${info.homepage}`);
+  if (info.changelog.length) {
+    out('');
+    out(color.bold('CHANGELOG'));
+    out('');
+    out(renderChangelog(info.changelog));
+  }
+}
+
+function cmdChangelog(flags) {
+  const entries = readChangelog({ limit: parseLimit(flags.limit, 0) });
+  if (flags.json) return jsonOut(entries);
+  if (!entries.length) return out('No changelog entries recorded.');
+  out(renderChangelog(entries));
+}
+
 async function cmdDoctor(flags) {
   const checks = await runDoctor();
   if (flags.json) return jsonOut(checks);
@@ -663,6 +722,10 @@ async function dispatch(flags, rest, tail) {
     case 'shims': return cmdShims(flags);
     case 'shellenv': return cmdShellenv();
     case 'doctor': return cmdDoctor(flags);
+    case 'about': return cmdAbout(flags);
+    case 'changelog':
+    case 'changes': return cmdChangelog(flags);
+    case 'upgrade': return runUpgrade({ check: flags.check === true, json: flags.json === true, help: flags.help === true });
     case 'menu':
     case 'tui':
     case 'ui': return cmdMenu();

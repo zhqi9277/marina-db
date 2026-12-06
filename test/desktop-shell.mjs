@@ -1,9 +1,12 @@
 // M3 shell: window, tray, single-instance lock, renderer boundary and in-app links.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
 const { contentSecurityPolicy } = await import('../desktop/main/csp.js');
+const desktopVersion = JSON.parse(fs.readFileSync(new URL('../desktop/package.json', import.meta.url), 'utf8')).version;
 const {
   createShell,
   externalTarget,
@@ -13,7 +16,6 @@ const {
   trayMenu,
   windowOptions,
 } = await import('../desktop/main/shell.js');
-const { updatesEnabled } = await import('../desktop/main/updater.js');
 
 function emitter() {
   const handlers = new Map();
@@ -32,14 +34,22 @@ function emitter() {
 
 function makeElectron() {
   const app = emitter();
+  const downloads = fs.mkdtempSync(path.join(os.tmpdir(), 'marina-downloads-'));
   Object.assign(app, {
     quitCount: 0,
     requestSingleInstanceLock: () => true,
     quit() { this.quitCount += 1; },
     whenReady: async () => {},
+    getName: () => 'Marina',
+    getVersion: () => desktopVersion,
+    isPackaged: false,
+    getPath: (name) => (name === 'downloads' ? downloads : path.join(downloads, name)),
   });
 
   const windows = [];
+  const handlers = new Map();
+  const appHandlers = new Map();
+  const opened = [];
   let headerHandler = null;
   let windowHandler = null;
 
@@ -109,12 +119,14 @@ function makeElectron() {
     app,
     BrowserWindow,
     ipcMain: {
-      handle() {},
+      handle(name, handler) { handlers.set(name, handler); },
       on(name, handler) {
         if (name === 'marina:window') windowHandler = handler;
+        else appHandlers.set(name, handler);
       },
     },
     Menu: { buildFromTemplate: (template) => template },
+    shell: { openPath: async (target) => { opened.push(target); return ''; } },
     nativeImage: {
       createEmpty: () => ({}),
       createFromPath: () => ({ resize: () => ({ source: 'logo' }) }),
@@ -130,7 +142,9 @@ function makeElectron() {
   };
 
   return {
-    app, backend, electron, windows,
+    app, backend, electron, windows, downloads, opened,
+    handlers: () => handlers,
+    appHandler: (name) => appHandlers.get(name),
     headerHandler: () => headerHandler,
     windowHandler: () => windowHandler,
   };
@@ -294,8 +308,34 @@ test('test_m3_05_ac5_external_links_open_in_an_electron_window', async () => {
   assert.equal(externalTarget('mailto:hello@example.com'), null);
 });
 
-test('test_m4_01_ac1_updates_are_packaged_only_and_can_be_disabled', () => {
-  assert.equal(updatesEnabled({ isPackaged: false }), false);
-  assert.equal(updatesEnabled({ isPackaged: true, env: {} }), true);
-  assert.equal(updatesEnabled({ isPackaged: true, env: { MARINA_DESKTOP_UPDATES: 'off' } }), false);
+test('test_m4_02_ac2_app_info_reports_desktop_version_and_changelog', async () => {
+  const env = makeElectron();
+  const shell = await boot(env);
+  const info = await env.handlers().get('marina:app-info')();
+  assert.equal(info.name, 'Marina');
+  assert.equal(info.version, desktopVersion);
+  assert.equal(info.packaged, false);
+  assert.equal(info.platform, process.platform);
+  assert.equal(info.releasePage, 'https://github.com/zhqi9277/marina-db/releases');
+  assert.equal(path.basename(info.downloadDir), 'Marina');
+  assert.ok(info.changelog.length > 0);
+  assert.equal(info.changelog[0].version, desktopVersion, 'desktop changelog must lead with the app version');
+
+  const before = shell.getExternalWindows().length;
+  env.appHandler('marina:app-open')({}, 'https://github.com/zhqi9277/marina-db/releases/tag/desktop-v0.1.2');
+  assert.equal(shell.getExternalWindows().length, before + 1);
+  env.appHandler('marina:app-open')({}, 'https://example.com/evil');
+  env.appHandler('marina:app-open')({}, 'javascript:alert(1)');
+  assert.equal(shell.getExternalWindows().length, before + 1);
+
+  const dir = path.join(env.downloads, 'Marina');
+  fs.mkdirSync(dir, { recursive: true });
+  const installer = path.join(dir, 'Marina-0.1.2-mac-arm64.dmg');
+  fs.writeFileSync(installer, 'installer');
+  env.appHandler('marina:app-open-file')({}, installer);
+  const outside = path.join(env.downloads, 'outside.dmg');
+  fs.writeFileSync(outside, 'other');
+  env.appHandler('marina:app-open-file')({}, outside);
+  await Promise.resolve();
+  assert.deepEqual(env.opened, [installer]);
 });

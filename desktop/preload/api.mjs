@@ -20,6 +20,12 @@ export function exposeDesktopApi(contextBridge, ipcRenderer) {
     autostartEnable: (refs) => invoke('autostart.enable', { refs }),
     autostartDisable: (refs) => invoke('autostart.disable', { refs }),
     doctor: () => invoke('doctor.run'),
+    environment: () => invoke('app.environment'),
+    appInfo: () => ipcRenderer.invoke('marina:app-info'),
+    checkUpdate: (payload) => invoke('update.check', payload),
+    downloadUpdate: (payload) => invoke('update.download', payload),
+    openRelease: (url) => ipcRenderer.send('marina:app-open', url),
+    openDownload: (file) => ipcRenderer.send('marina:app-open-file', file),
     onProgress: (callback) => {
       const listener = (_event, message) => {
         if (message?.type === 'progress') callback(message.payload);

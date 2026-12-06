@@ -34,6 +34,9 @@ test('test_m1_01_ac1_command_whitelist_matches_core_surface', () => {
     'autostart.enable',
     'autostart.disable',
     'doctor.run',
+    'app.environment',
+    'update.check',
+    'update.download',
   ]);
 });
 
@@ -90,8 +93,9 @@ test('test_m1_05_ac5_preload_exposes_only_named_methods', () => {
   assert.deepEqual(calls.at(-1), { name: 'instance.start', payload: { ref: 'redis' } });
   assert.equal(api.doctor(), 'doctor.run');
   assert.deepEqual(Object.keys(api).sort(), [
-    'autostartDisable', 'autostartEnable', 'autostartStatus', 'changeAccount', 'changePort',
-    'connection', 'doctor', 'engines', 'install', 'logs', 'onProgress', 'remove',
+    'appInfo', 'autostartDisable', 'autostartEnable', 'autostartStatus', 'changeAccount', 'changePort',
+    'checkUpdate', 'connection', 'doctor', 'downloadUpdate', 'engines', 'environment', 'install',
+    'logs', 'onProgress', 'openDownload', 'openRelease', 'remove',
     'restart', 'start', 'status', 'stop', 'use', 'versions',
   ].sort());
 
@@ -108,6 +112,22 @@ test('test_m1_05_ac5_preload_exposes_only_named_methods', () => {
   windowApi.close();
   assert.deepEqual(windowCalls, ['minimize', 'maximize', 'close']);
   assert.deepEqual(Object.keys(windowApi).sort(), ['close', 'maximize', 'minimize', 'platform']);
+});
+
+test('test_m4_03_ac3_app_environment_and_update_payload_validation', async () => {
+  const environment = await handleMessage(request(11, 'app.environment'));
+  assert.equal(environment.ok, true);
+  assert.equal(environment.result.runtime, process.env.MARINA_HOME);
+  assert.equal(environment.result.platform, process.platform);
+  assert.equal(typeof environment.result.node, 'string');
+
+  const noAsset = await handleMessage(request(12, 'update.download', {}));
+  assert.equal(noAsset.ok, false);
+  assert.equal(noAsset.error.code, 'INVALID_ARGUMENT');
+
+  const noVersion = await handleMessage(request(13, 'update.check', {}));
+  assert.equal(noVersion.ok, false);
+  assert.equal(noVersion.error.code, 'INVALID_ARGUMENT');
 });
 
 test('test_bug_43_logs_full_content', () => {

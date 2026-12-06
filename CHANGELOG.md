@@ -1,0 +1,69 @@
+# Changelog
+
+Notable changes to the Marina CLI and core, published as `@zhqi9277/marina-db`.
+The desktop app keeps its own log in [`desktop/CHANGELOG.md`](desktop/CHANGELOG.md).
+
+## [0.1.8] - 2026-12-06
+
+### Added
+
+- `marina about`：当前版本、安装位置、npm 更新状态与随包更新日志，支持 `--json`、`--offline`。
+- `marina changelog [--limit N]`：按版本查看随包发布的更新说明，支持 `--json`。
+- `marina upgrade [--check]`：把 npm 安装的 Marina 升级到最新版本；Git checkout 会提示改用 `marina update`。
+
+### Changed
+
+- 新增 `CHANGELOG.md`，随 npm 包一起发布。
+
+## [0.1.7] - 2026-12-06
+
+### Fixed
+
+- Windows 上并发创建运行时锁时，把 `EPERM`/`EACCES` 视为锁争用，不再直接失败。
+
+## [0.1.6] - 2026-12-06
+
+### Fixed
+
+- 打包后的 macOS 应用缺少 Developer ID 时做 ad-hoc 签名，避免 Gatekeeper 报告「已损坏」。
+- `marina --version` 改为读取 `package.json`，版本号只有一处来源。
+
+## [0.1.5] - 2026-12-06
+
+### Fixed
+
+- Windows 下 `tar` 解压改用正斜杠传目标目录，避免盘符被当成远端主机。
+
+## [0.1.4] - 2026-12-06
+
+### Fixed
+
+- 解压安装包时以压缩包所在目录为工作目录，修复 Windows 上的路径处理。
+
+## [0.1.3] - 2026-12-06
+
+### Fixed
+
+- 修复 Windows 下 `tar` 解压被盘符当成远端主机的问题。
+
+## [0.1.2] - 2026-12-06
+
+### Added
+
+- 桌面端三平台安装包构建，并作为 GitHub Release 资产发布。
+
+### Docs
+
+- 补充桌面版下载与各平台安装说明。
+
+## [0.1.1] - 2026-12-06
+
+### Added
+
+- 桌面版安装包：Electron 外壳、独立工作进程与 Vue 管理界面。
+
+## [0.1.0] - 2026-12-06
+
+### Added
+
+- 首次以 `@zhqi9277/marina-db` 发布：多引擎安装与切换、远程版本索引、服务生命周期、全屏 TUI 仪表盘。

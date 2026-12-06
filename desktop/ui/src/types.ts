@@ -70,6 +70,66 @@ export interface DoctorRow {
   ok: boolean;
 }
 
+export interface ChangelogSection {
+  title: string | null;
+  items: string[];
+}
+
+export interface ChangelogEntry {
+  version: string;
+  date: string | null;
+  sections: ChangelogSection[];
+}
+
+export interface AppInfo {
+  name: string;
+  version: string;
+  electron: string | null;
+  chrome: string | null;
+  node: string;
+  platform: string;
+  arch: string;
+  packaged: boolean;
+  releasePage: string;
+  downloadDir: string;
+  changelog: ChangelogEntry[];
+}
+
+export interface AppEnvironment {
+  runtime: string;
+  node: string;
+  platform: string;
+  arch: string;
+}
+
+export interface UpdateAsset {
+  name: string;
+  url: string;
+  size: number;
+}
+
+export interface UpdateRelease {
+  tag: string;
+  pageUrl: string;
+  notes: string;
+  publishedAt: string | null;
+}
+
+export interface UpdateCheck {
+  current: string;
+  latest: string | null;
+  available: boolean;
+  release: UpdateRelease | null;
+  asset: UpdateAsset | null;
+  error: string | null;
+}
+
+export interface DownloadResult {
+  file: string;
+  bytes: number;
+  skipped: boolean;
+}
+
 export interface InstallPayload {
   ref: string;
   port?: number | null;
@@ -96,6 +156,12 @@ export interface DesktopApi {
   autostartEnable: (refs: string[]) => Promise<Record<string, unknown>>;
   autostartDisable: (refs: string[]) => Promise<Record<string, unknown>>;
   doctor: () => Promise<DoctorRow[]>;
+  environment: () => Promise<AppEnvironment>;
+  appInfo: () => Promise<AppInfo>;
+  checkUpdate: (payload: { current: string; platform?: string; arch?: string }) => Promise<UpdateCheck>;
+  downloadUpdate: (payload: { asset: UpdateAsset; dir: string }) => Promise<DownloadResult>;
+  openRelease: (url: string) => void;
+  openDownload: (file: string) => void;
   onProgress: (callback: (event: ProgressEvent) => void) => () => void;
 }
 

@@ -19,6 +19,7 @@ on:
       - package.json
       - README.md
       - README.zh-CN.md
+      - CHANGELOG.md
     tags: ['v*']
   workflow_dispatch:
     inputs:

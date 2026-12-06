@@ -10,6 +10,7 @@ files:
   - preload/**/*
   - worker/**/*
   - core/**/*
+  - CHANGELOG.md
   - package.json
 extraResources:
   - from: ui/dist

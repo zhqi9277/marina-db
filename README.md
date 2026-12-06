@@ -50,7 +50,7 @@ The installers are not code-signed yet: on macOS, right-click Marina and choose 
 xattr -dr com.apple.quarantine /Applications/Marina.app
 ```
 
-The app keeps database files in its data directory and only uses the network to download engines, fetch the version catalog and check for updates. Set `MARINA_DESKTOP_UPDATES=off` to turn update checks off.
+The app keeps database files in its data directory and only uses the network to download engines, fetch the version catalog and check for updates. Open **About** in the sidebar to see the current version, the bundled changelog, and check for a newer desktop release; the installer is downloaded into `Marina` under your Downloads folder and then opened for you.
 
 ## Quick start
 
@@ -105,14 +105,24 @@ Both engines serve HTTP on loopback by default. Press `y` in the dashboard to se
 
 ### Update the CLI
 
-For an npm installation, run `npm update -g @zhqi9277/marina-db`. For a Git checkout:
+`marina about` reports the running version, where it is installed, whether npm has a newer release, and the changelog shipped with this version. `marina upgrade` installs the latest npm release:
+
+```sh
+marina about                 # version, install path, update status, recent changes
+marina about --offline       # same, without asking the npm registry
+marina changelog --limit 5   # release notes shipped with this version
+marina upgrade --check       # compare this install with npm
+marina upgrade               # install the latest npm release
+```
+
+For a Git checkout, use the Git updater instead:
 
 ```sh
 marina update --check    # Compare your commit with GitHub main
 marina update            # Fast-forward the checkout used by Marina
 ```
 
-The updater works with a Git checkout, including installations created with `scripts/install-cli.sh` or `npm link`. It updates a clean local `main` from the official GitHub repository, keeping your Git remote settings, database data, and running services in place. Add `--json` for the full commit IDs.
+The updater works with a Git checkout, including installations created with `scripts/install-cli.sh` or `npm link`. It updates a clean local `main` from the official GitHub repository, keeping your Git remote settings, database data, and running services in place. Add `--json` for the full commit IDs. `marina upgrade` refuses a checkout and points to `marina update`.
 
 If your installed checkout predates the command, run `git pull --ff-only https://github.com/zhqi9277/marina-db.git main` once from that checkout. For packages installed from npm, use npm to upgrade.
 
@@ -229,7 +239,7 @@ Report bugs and feature requests in [GitHub Issues](https://github.com/zhqi9277/
 
 ### Release the CLI
 
-Every push to `main` that changes `bin/`, `src/`, `assets/`, `package.json`, or a README runs the tests, bumps the patch version, tags the commit, publishes to npm with provenance, and creates a GitHub Release with generated notes. Add `#minor` or `#major` to the commit message for a larger bump, or `[skip release]` to skip publishing. To choose the bump yourself, open **Actions → Release → Run workflow**. The workflow needs an `NPM_TOKEN` repository secret. Engine releases (`engines-*`) are separate and unaffected.
+Every push to `main` that changes `bin/`, `src/`, `assets/`, `package.json`, `CHANGELOG.md`, or a README runs the tests, bumps the patch version, tags the commit, publishes to npm with provenance, and creates a GitHub Release with generated notes. Add `#minor` or `#major` to the commit message for a larger bump, or `[skip release]` to skip publishing. To choose the bump yourself, open **Actions → Release → Run workflow**. The workflow needs an `NPM_TOKEN` repository secret. Engine releases (`engines-*`) are separate and unaffected.
 
 ## License
 

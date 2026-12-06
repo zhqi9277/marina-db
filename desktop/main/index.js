@@ -4,7 +4,6 @@ import { fileURLToPath } from 'node:url';
 import * as electron from 'electron';
 import { createBackend } from './backend.js';
 import { createShell, resolveUiEntry } from './shell.js';
-import { setupUpdates } from './updater.js';
 
 const mainDir = path.dirname(fileURLToPath(import.meta.url));
 const uiFile = resolveUiEntry({ resourcesPath: process.resourcesPath, mainDir });
@@ -40,7 +39,6 @@ if (gotLock) {
       devUrl: process.env.MARINA_UI_DEV_URL || null,
     });
     console.log('[marina] shell ready');
-    void setupUpdates({ app: electron.app });
   };
 
   if (electron.app.isReady()) start();

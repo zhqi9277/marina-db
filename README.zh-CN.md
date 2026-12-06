@@ -79,7 +79,7 @@ Marina **不做**的事：开机自启（只做登录自启，见第 13 节）�
 ### 2.2 安装命令
 
 ```bash
-# 方式 0（最简单）：从 npm 全局安装，之后可用 npm update -g @zhqi9277/marina-db 升级
+# 方式 0（最简单）：从 npm 全局安装，之后可用 marina upgrade 升级
 npm install -g @zhqi9277/marina-db
 marina --version
 
@@ -309,12 +309,24 @@ export PATH="$PWD/bin:$PATH"
 
 ### 更新 Marina CLI
 
+`marina about` 显示当前版本、安装位置、npm 上是否有新版本，以及随当前版本发布的更新日志；`marina upgrade` 安装最新的 npm 版本：
+
+```bash
+marina about                 # 版本、安装位置、更新状态、最近变更
+marina about --offline       # 同上，但不访问 npm registry
+marina changelog --limit 5   # 查看随包发布的更新日志
+marina upgrade --check       # 与 npm 上的版本比对
+marina upgrade               # 安装最新 npm 版本
+```
+
+Git checkout 用 Git 更新：
+
 ```bash
 marina update --check   # 比对当前提交与 GitHub main
 marina update           # 将 Marina 使用的 checkout 快进到 GitHub main
 ```
 
-这两个命令适用于 Git checkout、安装脚本生成的启动器和 `npm link`，可在任意目录执行。更新要求本地 `main` 能安全快进，受跟踪文件干净。更新保留 Git 远程设置、数据库数据和正在运行的服务。加 `--json` 可查看完整提交号。
+这两个命令适用于 Git checkout、安装脚本生成的启动器和 `npm link`，可在任意目录执行。更新要求本地 `main` 能安全快进，受跟踪文件干净。更新保留 Git 远程设置、数据库数据和正在运行的服务。加 `--json` 可查看完整提交号。`marina upgrade` 遇到 Git checkout 会拒绝执行并提示改用 `marina update`。
 
 如果旧版还没有 `update`，在它使用的 checkout 中执行一次 `git pull --ff-only https://github.com/zhqi9277/marina-db.git main`，之后即可使用自更新。通过 npm 安装的软件包请用 npm 升级。
 

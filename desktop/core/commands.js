@@ -7,6 +7,8 @@ import * as lifecycle from '../../src/runtime/lifecycle.js';
 import * as settings from '../../src/runtime/settings.js';
 import * as autostart from '../../src/runtime/autostart.js';
 import { runDoctor } from '../../src/runtime/doctor.js';
+import { dirs } from '../../src/core/paths.js';
+import { checkDesktopUpdate, downloadAsset } from './update.js';
 
 function commandError(code, message) {
   return Object.assign(new Error(message), { code });
@@ -15,6 +17,11 @@ function commandError(code, message) {
 function requireRef(value) {
   if (typeof value !== 'string' || !value.trim()) throw commandError('INVALID_ARGUMENT', 'ref is required');
   return value.trim();
+}
+
+function requireString(value, field) {
+  if (typeof value !== 'string' || !value.trim()) throw commandError('INVALID_ARGUMENT', `${field} is required`);
+  return value;
 }
 
 function installedContext(ref) {
@@ -98,6 +105,29 @@ export const COMMANDS = {
   'autostart.disable': async ({ refs } = {}) => autostart.disable(requireContexts(refs)),
 
   'doctor.run': async () => runDoctor(),
+
+  'app.environment': async () => ({
+    runtime: dirs.root,
+    node: process.version,
+    platform: process.platform,
+    arch: process.arch,
+  }),
+
+  'update.check': async ({ current, platform, arch } = {}) => checkDesktopUpdate({
+    current: requireString(current, 'current version'),
+    platform,
+    arch,
+  }),
+
+  'update.download': async ({ asset, dir } = {}, emit) => {
+    if (!asset || typeof asset !== 'object') throw commandError('INVALID_ARGUMENT', 'asset is required');
+    const target = requireString(dir, 'download directory');
+    return downloadAsset({
+      asset,
+      dir: target,
+      onProgress: (event) => emit({ type: 'progress', label: asset.name, ...event }),
+    });
+  },
 };
 
 export function serializeError(error) {

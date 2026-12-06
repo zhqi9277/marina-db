@@ -23,5 +23,11 @@ export const api = {
   autostartEnable: (refs: string[]) => bridge().autostartEnable(refs),
   autostartDisable: (refs: string[]) => bridge().autostartDisable(refs),
   doctor: () => bridge().doctor(),
+  environment: () => bridge().environment(),
+  appInfo: () => bridge().appInfo(),
+  checkUpdate: (payload: Parameters<DesktopApi['checkUpdate']>[0]) => bridge().checkUpdate(payload),
+  downloadUpdate: (payload: Parameters<DesktopApi['downloadUpdate']>[0]) => bridge().downloadUpdate(payload),
+  openRelease: (url: string) => bridge().openRelease(url),
+  openDownload: (file: string) => bridge().openDownload(file),
   onProgress: (callback: (event: import('./types').ProgressEvent) => void) => bridge().onProgress(callback),
 };

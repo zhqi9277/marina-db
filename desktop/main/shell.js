@@ -1,10 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { registerIpc } from './backend.js';
 import { contentSecurityPolicy } from './csp.js';
+import { readChangelog } from '../../src/about.js';
 
 const EXTERNAL_PROTOCOLS = new Set(['http:', 'https:']);
+const PROJECT_URL = 'https://github.com/zhqi9277/marina-db';
+const DESKTOP_CHANGELOG = fileURLToPath(new URL('../CHANGELOG.md', import.meta.url));
 
 export function windowOptions({ preload, dev = false, icon, platform = process.platform } = {}) {
   return {
@@ -92,7 +95,7 @@ export function resolveUiEntry({ resourcesPath, mainDir, exists = fs.existsSync 
 
 export async function createShell({ electron, backend, uiFile, preload, icon = null, devUrl = null, lock }) {
   console.log('[marina] createShell');
-  const { app, BrowserWindow, ipcMain, Menu, nativeImage, session, Tray } = electron;
+  const { app, BrowserWindow, ipcMain, Menu, nativeImage, session, shell, Tray } = electron;
 
   if (lock === false || (lock === undefined && !app.requestSingleInstanceLock())) {
     app.quit();
@@ -102,9 +105,43 @@ export async function createShell({ electron, backend, uiFile, preload, icon = n
   const forwardProgress = registerIpc(ipcMain, backend);
   const entryUrl = devUrl || pathToFileURL(uiFile).href;
   const externalWindows = new Set();
+  const downloadDir = path.join(app.getPath('downloads'), 'Marina');
   let mainWindow = null;
   let tray = null;
   let quitting = false;
+
+  ipcMain.handle('marina:app-info', () => ({
+    name: app.getName(),
+    version: app.getVersion(),
+    electron: process.versions.electron || null,
+    chrome: process.versions.chrome || null,
+    node: process.versions.node,
+    platform: process.platform,
+    arch: process.arch,
+    packaged: app.isPackaged === true,
+    releasePage: `${PROJECT_URL}/releases`,
+    downloadDir,
+    changelog: readChangelog({ file: DESKTOP_CHANGELOG }),
+  }));
+
+  ipcMain.on('marina:app-open', (_event, url) => {
+    let target;
+    try {
+      target = new URL(String(url));
+    } catch {
+      return;
+    }
+    if (target.origin !== 'https://github.com' || !target.pathname.startsWith('/zhqi9277/marina-db')) return;
+    openExternalWindow(target.href);
+  });
+
+  ipcMain.on('marina:app-open-file', (_event, file) => {
+    const target = path.resolve(String(file));
+    if (path.dirname(target) !== path.resolve(downloadDir) || !fs.existsSync(target)) return;
+    Promise.resolve(shell.openPath(target)).catch((error) => {
+      console.log(`[marina update] could not open ${target}: ${error.message}`);
+    });
+  });
 
   ipcMain.on('marina:window', (_event, action) => {
     if (!mainWindow || mainWindow.isDestroyed()) return;

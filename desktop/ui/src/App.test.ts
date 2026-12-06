@@ -30,6 +30,22 @@ function bridge() {
     autostartEnable: vi.fn(async () => ({})),
     autostartDisable: vi.fn(async () => ({})),
     doctor: vi.fn(async () => []),
+    environment: vi.fn(async () => ({
+      runtime: '/tmp/marina-runtime', node: 'v22.0.0', platform: 'darwin', arch: 'arm64',
+    })),
+    appInfo: vi.fn(async () => ({
+      name: 'Marina', version: '0.1.3', electron: '38.8.6', chrome: '140.0.0', node: '22.0.0',
+      platform: 'darwin', arch: 'arm64', packaged: true,
+      releasePage: 'https://github.com/zhqi9277/marina-db/releases',
+      downloadDir: '/tmp/marina-downloads/Marina',
+      changelog: [{ version: '0.1.3', date: '2026-12-06', sections: [{ title: 'Fixed', items: ['ad-hoc sign'] }] }],
+    })),
+    checkUpdate: vi.fn(async () => ({
+      current: '0.1.3', latest: '0.1.3', available: false, release: null, asset: null, error: null,
+    })),
+    downloadUpdate: vi.fn(async () => ({ file: '/tmp/marina-downloads/Marina/Marina.dmg', bytes: 1, skipped: false })),
+    openRelease: vi.fn(),
+    openDownload: vi.fn(),
     onProgress: vi.fn(() => () => {}),
   };
 }
@@ -79,5 +95,25 @@ describe('Marina desktop UI', () => {
     await wrapper.findAll('.marina-version-row .el-button')[0]?.trigger('click');
     await flushPromises();
     expect(api.connection).toHaveBeenCalled();
+  });
+
+  it('test_m5_01_ac1_about_page_shows_version_update_status_and_changelog', async () => {
+    const api = bridge();
+    window.marinaDesktop = api as unknown as DesktopApi;
+    const wrapper = mount(App, {
+      global: { plugins: [createPinia(), ElementPlus, i18n] },
+    });
+    await flushPromises();
+
+    const about = wrapper.findAll('.el-menu-item').find((item) => item.text().includes('关于'));
+    await about?.trigger('click');
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('关于 Marina');
+    expect(wrapper.text()).toContain('0.1.3');
+    expect(wrapper.text()).toContain('/tmp/marina-runtime');
+    expect(wrapper.text()).toContain('已是最新版本');
+    expect(wrapper.text()).toContain('ad-hoc sign');
+    expect(api.checkUpdate).toHaveBeenCalledWith({ current: '0.1.3', platform: 'darwin', arch: 'arm64' });
   });
 });

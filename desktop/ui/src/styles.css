@@ -285,6 +285,20 @@ body {
   text-align: center;
 }
 
+.marina-about-head {
+  align-items: flex-start;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.marina-about-head strong { font-size: 18px; }
+.marina-about-head p { margin: 2px 0 0; }
+.marina-about-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
+.marina-changelog-entry + .marina-changelog-entry { border-top: 1px solid var(--marina-border); margin-top: 12px; padding-top: 12px; }
+.marina-changelog ul { margin: 6px 0 0; padding-left: 20px; }
+.marina-changelog li { margin: 4px 0; line-height: 1.5; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

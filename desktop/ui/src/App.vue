@@ -10,8 +10,9 @@ import Engines from './components/Engines.vue';
 import InstallDrawer from './components/InstallDrawer.vue';
 import Logs from './components/Logs.vue';
 import Settings from './components/Settings.vue';
+import About from './components/About.vue';
 
-type Page = 'dashboard' | 'engines' | 'doctor' | 'settings';
+type Page = 'dashboard' | 'engines' | 'doctor' | 'settings' | 'about';
 
 const { t } = useI18n();
 const store = useMarinaStore();
@@ -82,6 +83,7 @@ onUnmounted(() => unsubscribe?.());
           <el-menu-item index="engines">{{ t('nav.engines') }}</el-menu-item>
           <el-menu-item index="doctor">{{ t('nav.doctor') }}</el-menu-item>
           <el-menu-item index="settings">{{ t('nav.settings') }}</el-menu-item>
+          <el-menu-item index="about">{{ t('nav.about') }}</el-menu-item>
         </el-menu>
       </el-aside>
 
@@ -105,6 +107,7 @@ onUnmounted(() => unsubscribe?.());
             @open-logs="openLogs"
           />
           <Doctor v-else-if="current === 'doctor'" />
+          <About v-else-if="current === 'about'" />
           <Settings v-else />
         </el-main>
 
