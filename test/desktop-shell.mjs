@@ -180,21 +180,24 @@ test('test_m3_01_ac1_window_uses_context_isolated_preload_and_packaged_ui', asyn
   assert.equal(main.closed, true);
   env.app.emit('before-quit');
 
+  const resourcesPath = path.join(path.sep, 'resources');
+  const packaged = path.join(resourcesPath, 'ui', 'index.html');
+  const mainDir = path.join(path.sep, 'repo', 'desktop', 'main');
   assert.equal(
     resolveUiEntry({
-      resourcesPath: '/resources',
-      mainDir: '/repo/desktop/main',
-      exists: (file) => file === '/resources/ui/index.html',
+      resourcesPath,
+      mainDir,
+      exists: (file) => file === packaged,
     }),
-    '/resources/ui/index.html',
+    packaged,
   );
   assert.equal(
     resolveUiEntry({
-      resourcesPath: '/resources',
-      mainDir: '/repo/desktop/main',
+      resourcesPath,
+      mainDir,
       exists: () => false,
     }),
-    path.resolve('/repo/desktop/main', '..', 'ui', 'dist', 'index.html'),
+    path.resolve(mainDir, '..', 'ui', 'dist', 'index.html'),
   );
 });
 

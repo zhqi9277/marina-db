@@ -1,7 +1,7 @@
 // OS hook rendering (no launchctl/systemctl, no filesystem writes).
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { renderUnit, CLI, NODE, configureAutostart } from '../src/runtime/autostart.js';
+import { renderUnit, CLI, NODE, configureAutostart, systemdEscape } from '../src/runtime/autostart.js';
 
 test('launchd unit runs marina start --autostart', () => {
   const xml = renderUnit(['mysql:8.4'], { manager: 'launchd', dir: '/tmp', file: '/tmp/x.plist' });
@@ -29,7 +29,7 @@ test('test_m0_03_ac3_autostart_command_configurable', () => {
   } finally {
     configureAutostart({ node: NODE, cli: CLI });
   }
-  assert.ok(renderUnit(['redis:7'], target).includes(NODE));
+  assert.ok(renderUnit(['redis:7'], target).includes(systemdEscape(NODE)));
 });
 
 test('unknown manager is rejected', () => {

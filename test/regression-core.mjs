@@ -766,13 +766,15 @@ function tarballWith(prefix, files) {
     fs.writeFileSync(file, body, { mode: 0o755 });
     fs.chmodSync(file, 0o755);
   }
-  const tarball = path.join(tmp(`${prefix}-tar`), `${prefix}.tar.gz`);
-  const res = spawnSync('tar', ['-czf', tarball, '-C', source, '.']);
+  const dir = tmp(`${prefix}-tar`);
+  const name = `${prefix}.tar.gz`;
+  // Windows 的 GNU tar 会把 `-f C:\...` 里的盘符当成远端主机，所以用相对文件名配合 cwd。
+  const res = spawnSync('tar', ['-czf', name, '-C', source, '.'], { cwd: dir });
   if (res.status !== 0) {
     const detail = String(res.stderr || res.error || '').trim().split('\n').join(' | ');
     throw new Error(`tar fixture failed with ${String(res.status)}: ${detail}`);
   }
-  return tarball;
+  return path.join(dir, name);
 }
 
 test('materializePayload extracts a fresh payload and reuses a complete one', async () => {
