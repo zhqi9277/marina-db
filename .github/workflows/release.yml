@@ -1,8 +1,9 @@
 # Releases the CLI to npm and creates the GitHub Release.
 #
 # A push to main that changes files shipped in the npm package bumps the patch
-# version, tags, publishes, and creates the release. Put `#minor` or `#major`
-# in the commit message for a larger bump, or `[skip release]` to skip it.
+# version for both the CLI and the desktop app, tags, publishes, and creates the
+# release. Put `#minor` or `#major` in the commit message for a larger bump, or
+# `[skip release]` to skip it.
 # Run it manually (Actions -> Release -> Run workflow) to choose the bump.
 # Pushing a `vX.Y.Z` tag that matches package.json also publishes it.
 # Requires the NPM_TOKEN repository secret (an npm automation token).
@@ -72,7 +73,12 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          npm version "$bump" -m "Release %s"
+          npm version "$bump" --no-git-tag-version
+          version="$(node -p "require('./package.json').version")"
+          node scripts/sync-desktop-version.mjs "$version"
+          git add package.json desktop/package.json desktop/CHANGELOG.md
+          git commit -m "Release $version"
+          git tag -a "v$version" -m "Release $version"
 
       - name: Resolve the release tag
         id: tag

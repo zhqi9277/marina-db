@@ -3,6 +3,12 @@
 Notable changes to the Marina CLI and core, published as `@zhqi9277/marina-db`.
 The desktop app keeps its own log in [`desktop/CHANGELOG.md`](desktop/CHANGELOG.md).
 
+## [0.1.10] - 2026-12-06
+
+### Changed
+
+- 版本号与 Marina Desktop 统一：CLI、npm 包和桌面版共用同一个版本号。此前 CLI 由发布流水线自动递增到 0.3.2，桌面版停在 0.1.9；从 0.1.10 起两边一起编号、一起发布。
+
 ## [0.3.0] - 2026-12-06
 
 ### Added
