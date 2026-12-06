@@ -17,6 +17,7 @@ const checking = ref(false);
 const downloading = ref(false);
 const progress = ref(0);
 const download = ref<DownloadResult | null>(null);
+const installHint = ref(false);
 const expanded = ref(false);
 const error = ref('');
 
@@ -33,11 +34,14 @@ async function check() {
   checking.value = true;
   error.value = '';
   try {
-    update.value = await api.checkUpdate({
+    const next = await api.checkUpdate({
       current: info.value.version,
       platform: info.value.platform,
       arch: info.value.arch,
     });
+    if (next.latest !== update.value?.latest) download.value = null;
+    installHint.value = false;
+    update.value = next;
   } catch (cause) {
     error.value = message(cause);
   } finally {
@@ -100,17 +104,22 @@ function requireCli() {
   return cli.value;
 }
 
-async function startDownload() {
+async function startUpdate() {
   if (!info.value || !update.value?.asset) return;
   downloading.value = true;
   progress.value = 0;
   error.value = '';
+  installHint.value = false;
   const assetName = update.value.asset.name;
   const stop = api.onProgress((event) => {
     if (event.label === assetName) progress.value = event.percent;
   });
   try {
-    download.value = await api.downloadUpdate({ asset: update.value.asset, dir: info.value.downloadDir });
+    // the reactive asset cannot cross the structured-clone IPC boundary
+    download.value = await api.downloadUpdate({
+      asset: { ...update.value.asset },
+      dir: info.value.downloadDir,
+    });
     progress.value = 100;
   } catch (cause) {
     error.value = message(cause);
@@ -118,6 +127,12 @@ async function startDownload() {
     downloading.value = false;
     stop();
   }
+}
+
+function install() {
+  if (!download.value) return;
+  api.openDownload(download.value.file);
+  installHint.value = true;
 }
 
 onMounted(load);
@@ -204,16 +219,18 @@ onMounted(load);
       </div>
 
       <div v-if="update?.available" class="marina-about-actions" style="margin-top:12px">
-        <el-button type="primary" :disabled="!update.asset || downloading" :loading="downloading" @click="startDownload">
+        <el-button v-if="!download" type="primary" :disabled="!update.asset || downloading" :loading="downloading" @click="startUpdate">
           {{ downloading ? t('about.downloading', { percent: progress }) : t('about.download') }}
         </el-button>
-        <el-button v-if="download" @click="api.openDownload(download.file)">{{ t('about.openInstaller') }}</el-button>
+        <el-button v-else type="primary" @click="install">{{ t('about.openInstaller') }}</el-button>
+        <el-tag v-if="download" type="success" effect="plain">{{ t('about.downloaded') }}</el-tag>
         <el-button link :disabled="!info" @click="api.openRelease(update.release?.pageUrl ?? info?.releasePage ?? '')">
           {{ t('about.releasePage') }}
         </el-button>
       </div>
       <p v-if="update?.available && !update.asset" class="muted">{{ t('about.noAsset') }}</p>
-      <p v-if="download" class="muted">{{ t('about.downloaded') }}: {{ download.file }}</p>
+      <p v-if="download" class="muted marina-code">{{ download.file }}</p>
+      <p v-if="installHint" class="muted">{{ t('about.installHint') }}</p>
       <el-progress v-if="downloading" :percentage="progress" style="margin-top:12px" />
     </div>
   </section>
