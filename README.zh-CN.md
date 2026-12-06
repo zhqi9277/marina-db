@@ -79,8 +79,8 @@ Marina **不做**的事：开机自启（只做登录自启，见第 13 节）�
 ### 2.2 安装命令
 
 ```bash
-# 方式 0（最简单）：从 npm 全局安装，之后可用 npm update -g marina-db 升级
-npm install -g marina-db
+# 方式 0（最简单）：从 npm 全局安装，之后可用 npm update -g @zhqi9277/marina-db 升级
+npm install -g @zhqi9277/marina-db
 marina --version
 
 # 以下方式适用于源码 checkout

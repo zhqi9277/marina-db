@@ -43,7 +43,7 @@ You'll need Node.js **18.17 or newer** and `tar` on your PATH. Install Marina fr
 On a HarmonyOS PC, follow the [experimental build and installation steps](#experimental-harmonyos-pc-support).
 
 ```sh
-npm install -g marina-db
+npm install -g @zhqi9277/marina-db
 
 marina remote redis
 marina install redis@7
@@ -52,7 +52,7 @@ marina exec redis@7 -- ping
 # PONG
 ```
 
-To try Marina without installing it, run `npx marina-db remote redis`. Marina verifies the downloaded package and prepares the instance during installation. Use `start` to run the service and `stop` when you're done.
+To try Marina without installing it, run `npx @zhqi9277/marina-db remote redis`. Marina verifies the downloaded package and prepares the instance during installation. Use `start` to run the service and `stop` when you're done.
 
 ### Run from a Git checkout
 
@@ -89,7 +89,7 @@ Both engines serve HTTP on loopback by default. Press `y` in the dashboard to se
 
 ### Update the CLI
 
-For an npm installation, run `npm update -g marina-db`. For a Git checkout:
+For an npm installation, run `npm update -g @zhqi9277/marina-db`. For a Git checkout:
 
 ```sh
 marina update --check    # Compare your commit with GitHub main
