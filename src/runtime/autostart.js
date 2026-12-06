@@ -19,6 +19,11 @@ export { systemdEscape, xmlEscape };
 export const CLI = fileURLToPath(new URL('../bin/marina.js', import.meta.url));
 export const NODE = process.execPath;
 
+let command = { node: NODE, cli: CLI };
+export function configureAutostart({ node = command.node, cli = command.cli } = {}) {
+  command = { node, cli };
+}
+
 export const idOf = (ctx) => `${ctx.key}:${ctx.major}`;
 
 export function isEnabled(ctx) {
@@ -35,11 +40,11 @@ function requireUnitTarget() {
   return target;
 }
 
-export function renderUnit(ids, target = unitTarget()) {
+export function renderUnit(ids, target = unitTarget(), { node = command.node, cli = command.cli } = {}) {
   const backend = backendFor(target);
   if (!backend) throw new Error('autostart is not available on this host');
   const log = path.join(dirs.root, 'logs', 'autostart.log');
-  return backend.renderUnit(ids, target, { node: NODE, cli: CLI, log, home: path.resolve(dirs.root) });
+  return backend.renderUnit(ids, target, { node, cli, log, home: path.resolve(dirs.root) });
 }
 
 function run(cmd, args) {

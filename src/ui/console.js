@@ -19,17 +19,24 @@ export const sym = {
 };
 
 let quietMode = false;
+let outputChannel = null;
 export function setQuiet(v) { quietMode = !!v; }
 export function isQuiet() { return quietMode; }
+export function setOutputChannel(channel) { outputChannel = channel; }
 
-export const out = (...a) => process.stdout.write(a.join(' ') + '\n');
-export const err = (...a) => process.stderr.write(a.join(' ') + '\n');
+function emit(level, stream, rendered, message = rendered) {
+  if (outputChannel) return outputChannel({ level, stream, message });
+  (stream === 'stderr' ? process.stderr : process.stdout).write(rendered + '\n');
+}
 
-export function info(msg) { if (!quietMode) out(`${sym.dot} ${msg}`); }
-export function ok(msg) { if (!quietMode) out(`${sym.ok} ${msg}`); }
-export function warn(msg) { if (!quietMode) err(`${sym.warn} ${color.yellow(msg)}`); }
-export function fail(msg) { err(`${sym.fail} ${color.red(msg)}`); }
-export function hint(msg) { if (!quietMode) out(color.gray(`  ${msg}`)); }
+export const out = (...a) => emit('out', 'stdout', a.join(' '));
+export const err = (...a) => emit('err', 'stderr', a.join(' '));
+
+export function info(msg) { if (!quietMode) emit('info', 'stdout', `${sym.dot} ${msg}`, msg); }
+export function ok(msg) { if (!quietMode) emit('ok', 'stdout', `${sym.ok} ${msg}`, msg); }
+export function warn(msg) { if (!quietMode) emit('warn', 'stderr', `${sym.warn} ${color.yellow(msg)}`, msg); }
+export function fail(msg) { emit('fail', 'stderr', `${sym.fail} ${color.red(msg)}`, msg); }
+export function hint(msg) { if (!quietMode) emit('hint', 'stdout', color.gray(`  ${msg}`), msg); }
 
 // ---- tables ----------------------------------------------------------------
 export function table(headers, rows, { align = [] } = {}) {

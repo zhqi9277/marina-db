@@ -139,6 +139,26 @@ test('remote text lists versions with local status and omits catalog metadata', 
   assert.equal(index.versions[0].kind, 'binary');
 });
 
+test('test_m1_04_ac4_cli_read_commands_support_json', (t) => {
+  const { cli, home } = fixture(t);
+  const bin = path.join(home, 'engines', 'mysql', '8.4', '8.4.1', 'bin');
+  fs.mkdirSync(bin, { recursive: true });
+  fs.writeFileSync(path.join(bin, windows ? 'mysqld.exe' : 'mysqld'), '', { mode: 0o755 });
+  const confFile = path.join(home, 'etc', 'mysql', '8.4', 'my.cnf');
+  fs.mkdirSync(path.dirname(confFile), { recursive: true });
+  fs.writeFileSync(confFile, '[mysqld]\n');
+
+  json(cli('use', 'mysql@8.4.1', '--json'));
+  assert.deepEqual(json(cli('port', 'mysql', '--json')), { ref: 'mysql', port: 3306 });
+  const config = json(cli('config', 'mysql@8.4.1', '--json'));
+  assert.equal(config.ref, 'mysql@8.4.1');
+  assert.equal(config.path, confFile);
+  assert.equal(config.exists, true);
+  assert.deepEqual(json(cli('logs', 'mysql@8.4.1', '--json')), {
+    ref: 'mysql@8.4.1', lines: 60, text: '',
+  });
+});
+
 test('CLI distinguishes selected and running versions on one instance', { skip: windows }, async (t) => {
   const { cli, dir } = fixture(t, { stopRedis: true });
   const server = net.createServer();

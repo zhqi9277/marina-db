@@ -446,17 +446,28 @@ async function cmdStatus(flags, args) {
 }
 
 async function cmdLogs(flags, args) {
-  const { ctx } = resolveRef(requireRef(args, flags));
+  const ref = requireRef(args, flags);
+  const { ctx } = resolveRef(ref);
   const lines = Number(flags.lines || 60);
   const file = ctx.logFile;
-  if (!fs.existsSync(file)) return warn(`no log yet at ${file}`);
+  if (!fs.existsSync(file)) {
+    if (flags.json) return jsonOut({ ref, lines, text: '' });
+    return warn(`no log yet at ${file}`);
+  }
   const content = fs.readFileSync(file, 'utf8').trimEnd().split('\n');
-  out(content.slice(-lines).join('\n'));
+  const text = content.slice(-lines).join('\n');
+  if (flags.json) return jsonOut({ ref, lines, text });
+  out(text);
 }
 
 async function cmdConfig(flags, args) {
-  const { ctx } = resolveRef(requireRef(args, flags));
-  if (!ctx.confFile) return info('this engine has no marina-managed config file');
+  const ref = requireRef(args, flags);
+  const { ctx } = resolveRef(ref);
+  if (!ctx.confFile) {
+    if (flags.json) return jsonOut({ ref, path: null });
+    return info('this engine has no marina-managed config file');
+  }
+  if (flags.json) return jsonOut({ ref, path: ctx.confFile, exists: fs.existsSync(ctx.confFile) });
   out(ctx.confFile);
   if (!fs.existsSync(ctx.confFile)) warn('file does not exist yet — marina install --force');
 }
@@ -472,7 +483,9 @@ async function cmdPort(flags, args) {
     if (!result.restarted) hint(`start with: marina start ${ctx.key}@${ctx.major}`);
     return;
   }
-  out(String(state.portOf(engine.key, ctx.major, engine.defaultPort)));
+  const port = state.portOf(engine.key, ctx.major, engine.defaultPort);
+  if (flags.json) return jsonOut({ ref, port });
+  out(String(port));
 }
 
 async function cmdAuth(flags, args) {

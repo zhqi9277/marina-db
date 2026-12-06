@@ -79,13 +79,26 @@ export async function sha256File(file) {
  * Download `url` to `dest`, verifying sha256 (when provided).
  * Resumes a previous `.part` file when the server supports ranges.
  */
-export async function downloadFile(url, dest, { sha256, size, label = path.basename(dest), retries = 2 } = {}) {
+export async function downloadFile(url, dest, { sha256, size, label = path.basename(dest), retries = 2, onProgress } = {}) {
   fs.mkdirSync(path.dirname(dest), { recursive: true });
+
+  const emitProgress = (phase, received, total = 0, speed = 0) => {
+    if (!onProgress) return;
+    onProgress({
+      phase,
+      label,
+      received,
+      total,
+      percent: total ? Math.min(100, Math.floor((received / total) * 100)) : 0,
+      speed,
+    });
+  };
 
   if (fs.existsSync(dest) && sha256) {
     const got = await sha256File(dest);
     if (got === sha256 && (size == null || fs.statSync(dest).size === size)) {
       info(`${label} already in cache (sha256 ok)`);
+      emitProgress('done', size ?? 0, size ?? 0);
       return dest;
     }
     fs.rmSync(dest, { force: true });
@@ -114,11 +127,18 @@ export async function downloadFile(url, dest, { sha256, size, label = path.basen
       const totalBytes = size ?? (Number(range?.[2]) || (bytes ? start + bytes : 0));
       const bar = progress(label, totalBytes);
       let received = start;
+      const started = Date.now();
+      const speed = () => {
+        const secs = (Date.now() - started) / 1000;
+        return secs > 0.5 ? received / 1048576 / secs : 0;
+      };
+      emitProgress('start', received, totalBytes);
       try {
         await pipeline(res, new Transform({
           transform(chunk, _encoding, callback) {
             received += chunk.length;
             bar.update(received);
+            emitProgress('download', received, totalBytes, speed());
             callback(null, chunk);
           },
         }), fs.createWriteStream(part, { flags: resumed ? 'a' : 'w' }));
@@ -131,6 +151,7 @@ export async function downloadFile(url, dest, { sha256, size, label = path.basen
         throw new Error(`incomplete download for ${label}: received ${received} of ${totalBytes} bytes`);
       }
 
+      emitProgress('verify', received, totalBytes, speed());
       if (sha256) {
         const got = await sha256File(part);
         if (got !== sha256) {
@@ -139,6 +160,7 @@ export async function downloadFile(url, dest, { sha256, size, label = path.basen
         }
       }
       fs.renameSync(part, dest);
+      emitProgress('done', received, totalBytes, speed());
       return dest;
     } catch (e) {
       lastErr = e;

@@ -893,6 +893,31 @@ test('downloadFile() verifies and stores a complete payload', async () => {
   }
 });
 
+test('test_m0_01_ac1_download_progress_callback', async () => {
+  const body = 'hello progress';
+  const fixture = await serve((req, res) => {
+    res.writeHead(200, { 'content-length': String(Buffer.byteLength(body)) });
+    res.end(body);
+  });
+  const events = [];
+  try {
+    const result = await installer.fetchPackage({
+      engine: { key: 'redis' },
+      version: '0.0.1',
+      urls: [fixture.url],
+      fileName: 'progress.bin',
+      sha256: crypto.createHash('sha256').update(body).digest('hex'),
+      size: Buffer.byteLength(body),
+    }, { onProgress: (event) => events.push(event) });
+    assert.equal(fs.readFileSync(result.tarball, 'utf8'), body);
+    assert.deepEqual(events.map((event) => event.phase), ['start', 'download', 'verify', 'done']);
+    assert.equal(events.at(-1).percent, 100);
+    assert.equal(events.at(-1).received, Buffer.byteLength(body));
+  } finally {
+    await fixture.close();
+  }
+});
+
 // ---------------------------------------------------------------- shims ----
 
 test('resolveBin falls through to mariadb when mysql is not installed', {

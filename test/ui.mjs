@@ -66,6 +66,25 @@ test('non-quiet helpers print the documented prefixes', () => {
   assert.deepEqual(captureOutput(() => ui.err('a', 'b')), { out: '', err: 'a b\n' });
 });
 
+test('test_m0_02_ac2_output_channel_structures_events', () => {
+  ui.setQuiet(false);
+  const events = [];
+  ui.setOutputChannel((event) => events.push(event));
+  try {
+    ui.info('working');
+    ui.warn('careful');
+    ui.fail('boom');
+  } finally {
+    ui.setOutputChannel(null);
+  }
+  assert.deepEqual(events.map(({ level, stream, message }) => [level, stream, message]), [
+    ['info', 'stdout', 'working'],
+    ['warn', 'stderr', 'careful'],
+    ['fail', 'stderr', 'boom'],
+  ]);
+  assert.deepEqual(captureOutput(() => ui.info('terminal')), { out: '· terminal\n', err: '' });
+});
+
 test('quiet mode silences info/ok/warn/hint but never failures', () => {
   ui.setQuiet(true);
   try {

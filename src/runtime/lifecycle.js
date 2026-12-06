@@ -164,7 +164,8 @@ export function tailLog(ctx, lines = 12) {
   const file = ctx.engine.logFile?.(ctx) || ctx.logFile;
   try {
     const content = fs.readFileSync(file, 'utf8').trimEnd().split('\n');
-    return content.slice(-lines).join('\n');
+    const take = Number.isSafeInteger(lines) && lines > 0 ? content.slice(-lines) : content;
+    return take.join('\n');
   } catch {
     return '';
   }

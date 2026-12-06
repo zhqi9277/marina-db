@@ -61,7 +61,7 @@ export async function resolveTarget(ref, { file = null, version = null } = {}) {
   return { ...entry, engine, channel: 'catalog' };
 }
 
-export async function fetchPackage(target) {
+export async function fetchPackage(target, { onProgress } = {}) {
   if (target.file) {
     mkdirp(cacheDir(target.engine.key, target.version));
     const dest = path.join(cacheDir(target.engine.key, target.version), path.basename(target.file));
@@ -80,7 +80,7 @@ export async function fetchPackage(target) {
     throw new Error('invalid artifact file name: ' + name);
   }
   const dest = path.join(cacheDir(target.engine.key, target.version), name);
-  await downloadFile(url, dest, { sha256: target.sha256, size: target.size, label: name });
+  await downloadFile(url, dest, { sha256: target.sha256, size: target.size, label: name, onProgress });
   return { tarball: dest, sha256: target.sha256 };
 }
 
@@ -158,7 +158,7 @@ async function installTarget(target, opts, port) {
     : `${target.indexSource} · ${target.urls[0]}`;
   info(`${engine.label} ${version}  ${color.gray(`(${origin})`)}`);
 
-  const { tarball, sha256 } = await fetchPackage(target);
+  const { tarball, sha256 } = await fetchPackage(target, { onProgress: opts.onProgress });
   const pending = pendingInstallFile(engine, major, version);
   const interrupted = fs.existsSync(pending);
   const wasInstalled = isInstalled(engine, major, version);
