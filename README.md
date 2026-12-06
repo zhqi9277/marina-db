@@ -42,7 +42,7 @@ Marina also ships as a desktop app for macOS, Windows and Linux. Download the in
 
 - **macOS** — `Marina-<version>-mac-arm64.dmg` for Apple Silicon, `Marina-<version>-mac-x64.dmg` for Intel Macs. Open the disk image and drag Marina into Applications.
 - **Windows** — `Marina-<version>-win-x64.exe`. The installer asks for the program folder and a data directory: it defaults to `D:\Marina` when a `D:` drive exists, otherwise `%LOCALAPPDATA%\Marina`.
-- **Linux** — `Marina-<version>-linux-x64.AppImage`. Make it executable and run it; there is no install step.
+- **Linux** — `Marina-<version>-linux-x86_64.AppImage`. Make it executable and run it; there is no install step.
 
 The installers are not code-signed yet: on macOS, right-click Marina and choose Open the first time; on Windows, pick "More info → Run anyway" in SmartScreen. The app keeps database files in its data directory and only uses the network to download engines, fetch the version catalog and check for updates. Set `MARINA_DESKTOP_UPDATES=off` to turn update checks off.
 
