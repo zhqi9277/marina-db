@@ -33,9 +33,11 @@ export async function extractTar(tarball, destDir) {
   const [flag] = tarArgs(tarball);
   const fallback = host.zipExtractArgs(tarball, destDir);
   // Windows 的 GNU tar 会把 `-f C:\...` 里的盘符当成远端主机（"Cannot connect to C"），
-  // 所以在 tarball 所在目录执行并只传文件名，跨平台都不会触发远端解析。
+  // 所以在 tarball 所在目录执行并只传文件名；同时把目标目录写成正斜杠，
+  // 避免 MSYS 版 tar 把反斜杠路径二次转义。
   const options = { cwd: path.dirname(tarball) };
-  let res = await spawnAsync('tar', [flag, path.basename(tarball), '-C', destDir], options).catch((err) => {
+  const targetDir = IS_WIN ? destDir.replace(/\\/g, '/') : destDir;
+  let res = await spawnAsync('tar', [flag, path.basename(tarball), '-C', targetDir], options).catch((err) => {
     if (fallback && err.code === 'ENOENT') return { code: 1 };
     throw err;
   });
