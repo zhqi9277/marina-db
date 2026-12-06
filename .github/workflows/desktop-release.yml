@@ -77,30 +77,39 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          notarize_flag=""
           if [ "$RUNNER_OS" = "macOS" ]; then
-            args="--mac --arm64 --x64"
+            notarize_flag=""
             if [ -n "$APPLE_ID" ] && [ -n "$CSC_LINK" ]; then
               notarize_flag="-c.mac.notarize=true"
             fi
+            for arch in arm64 x64; do
+              pnpm --dir desktop exec electron-builder \
+                --config electron-builder.yml --mac --$arch --publish never $notarize_flag \
+                2>&1 | tee "package-mac-$arch.log"
+            done
           elif [ "$RUNNER_OS" = "Windows" ]; then
-            args="--win --x64"
+            pnpm --dir desktop exec electron-builder \
+              --config electron-builder.yml --win --x64 --publish never \
+              2>&1 | tee package-win.log
           else
-            args="--linux --x64"
+            pnpm --dir desktop exec electron-builder \
+              --config electron-builder.yml --linux --x64 --publish never \
+              2>&1 | tee package-linux.log
           fi
-          pnpm --dir desktop exec electron-builder \
-            --config electron-builder.yml $args --publish never $notarize_flag \
-            2>&1 | tee package.log
 
       - name: Report packaging errors
         if: failure()
         shell: bash
         run: |
-          if [ -f package.log ]; then
-            tail -40 package.log | while IFS= read -r line; do
-              echo "::error::$(printf '%s' "$line" | cut -c1-400)"
+          for file in package*.log; do
+            [ -f "$file" ] || continue
+            grep -iE '⨯|error|cannot|failed|ENOSPC|EACCES|ENOENT' "$file" | tail -6 | while IFS= read -r line; do
+              echo "::error::[$file] $(printf '%s' "$line" | cut -c1-380)"
             done
-          fi
+            tail -6 "$file" | while IFS= read -r line; do
+              echo "::error::[$file] $(printf '%s' "$line" | cut -c1-380)"
+            done
+          done
 
       - name: Collect installers
         uses: actions/upload-artifact@v7
