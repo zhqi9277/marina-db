@@ -1,0 +1,23 @@
+{
+  "name": "marina-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Marina desktop database manager",
+  "author": "zhqi9277",
+  "license": "MIT",
+  "type": "module",
+  "main": "main/index.js",
+  "scripts": {
+    "ui:build": "pnpm --dir ui build",
+    "start": "electron .",
+    "pack": "pnpm ui:build && electron-builder --config electron-builder.yml --dir",
+    "dist": "pnpm ui:build && electron-builder --config electron-builder.yml"
+  },
+  "devDependencies": {
+    "electron": "38.8.6",
+    "electron-builder": "26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}

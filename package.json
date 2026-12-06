@@ -17,6 +17,12 @@
   "scripts": {
     "marina": "node bin/marina.js",
     "test": "node --test test/*.mjs",
+    "desktop:ui:install": "pnpm --dir desktop/ui install",
+    "desktop:ui:dev": "pnpm --dir desktop/ui dev",
+    "desktop:ui:build": "pnpm --dir desktop/ui build",
+    "desktop:ui:test": "pnpm --dir desktop/ui test",
+    "desktop:shell:install": "pnpm --dir desktop install",
+    "desktop:shell:start": "pnpm --dir desktop start",
     "smoke:e2e": "node test/e2e/smoke.mjs"
   },
   "keywords": [

@@ -10,6 +10,9 @@ node_modules/
 # engine build artifacts (scripts/build-engine.sh)
 dist/
 
+# desktop packaging output
+desktop/release/
+
 # npm publish cache
 .npm-cache/
 

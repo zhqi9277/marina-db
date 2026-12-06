@@ -1,0 +1,143 @@
+// IPC command whitelist. Every command calls the same core module as the CLI.
+import { engineList, getEngine, resolveRef } from '../../src/core/registry.js';
+import { collectEngines } from '../../src/runtime/inventory.js';
+import { listVersionIndexes } from '../../src/install/versions.js';
+import * as installer from '../../src/install/installer.js';
+import * as lifecycle from '../../src/runtime/lifecycle.js';
+import * as settings from '../../src/runtime/settings.js';
+import * as autostart from '../../src/runtime/autostart.js';
+import { runDoctor } from '../../src/runtime/doctor.js';
+
+function commandError(code, message) {
+  return Object.assign(new Error(message), { code });
+}
+
+function requireRef(value) {
+  if (typeof value !== 'string' || !value.trim()) throw commandError('INVALID_ARGUMENT', 'ref is required');
+  return value.trim();
+}
+
+function installedContext(ref) {
+  return resolveRef(requireRef(ref)).ctx;
+}
+
+function requireContexts(refs) {
+  if (!Array.isArray(refs) || !refs.length) throw commandError('INVALID_ARGUMENT', 'refs are required');
+  return refs.map(installedContext);
+}
+
+function serializeEngine(source) {
+  const fields = { ...source };
+  delete fields.engine;
+  delete fields.ctx;
+  delete fields.row;
+  return fields;
+}
+
+function connectionPayload(ref) {
+  const { engine, ctx } = resolveRef(ref);
+  return {
+    ref,
+    key: engine.key,
+    label: engine.label,
+    version: ctx.version,
+    host: '127.0.0.1',
+    port: ctx.port,
+    endpoint: engine.endpoint?.(ctx) || null,
+    command: engine.primaryClient ? `marina exec ${ref}` : null,
+    account: engine.account?.(ctx) || { ...ctx.account, mode: 'unknown' },
+  };
+}
+
+export const COMMANDS = {
+  'engines.list': async () => ({
+    engines: (await collectEngines()).map(serializeEngine),
+  }),
+
+  'versions.list': async ({ keys } = {}) => {
+    const selected = Array.isArray(keys) && keys.length ? keys.map((key) => getEngine(key).key) : engineList.map((engine) => engine.key);
+    return { engines: await listVersionIndexes(selected) };
+  },
+
+  install: async ({ ref, port, force, file, version, use } = {}, emit) => installer.install(requireRef(ref), {
+    port,
+    force,
+    file,
+    version,
+    use,
+    onProgress: (event) => emit({ type: 'progress', ...event }),
+  }),
+
+  use: async ({ ref, restart } = {}) => {
+    const result = await installer.use(requireRef(ref), { restart: restart === true, quiet: true });
+    return { key: result.engine.key, version: result.version, previous: result.previous };
+  },
+
+  remove: async ({ ref, purge } = {}) => {
+    const result = await installer.remove(requireRef(ref), { purge: purge === true });
+    return { key: result.engine.key, version: result.pick.version, purged: result.purged, remaining: result.remaining };
+  },
+
+  'instance.start': async ({ ref } = {}) => lifecycle.start(installedContext(ref), { quiet: true }),
+  'instance.stop': async ({ ref } = {}) => lifecycle.stop(installedContext(ref), { quiet: true }),
+  'instance.restart': async ({ ref } = {}) => lifecycle.restart(installedContext(ref), { quiet: true }),
+  'instance.status': async ({ ref } = {}) => lifecycle.status(installedContext(ref)),
+
+  'engine.logs': async ({ ref, lines = 0 } = {}) => {
+    const target = requireRef(ref);
+    return { ref: target, lines, text: lifecycle.tailLog(installedContext(target), lines) };
+  },
+
+  'engine.connection': async ({ ref } = {}) => connectionPayload(requireRef(ref)),
+
+  'settings.port': async ({ ref, port } = {}) => settings.changePort(installedContext(ref), port),
+  'settings.account': async ({ ref, user, password } = {}) => settings.changeAccount(installedContext(ref), { user, password }),
+
+  'autostart.status': async () => autostart.status(),
+  'autostart.enable': async ({ refs } = {}) => autostart.enable(requireContexts(refs)),
+  'autostart.disable': async ({ refs } = {}) => autostart.disable(requireContexts(refs)),
+
+  'doctor.run': async () => runDoctor(),
+};
+
+export function serializeError(error) {
+  const message = error?.message || String(error);
+  let code = error?.code;
+  if (typeof code !== 'string' || !/^[A-Z][A-Z_]*$/.test(code)) {
+    if (/unknown database|is not installed/.test(message)) code = 'NOT_INSTALLED';
+    else if (/busy|conflict/.test(message)) code = 'BUSY';
+    else if (/required|invalid|must be|autostart is not available/.test(message)) code = 'INVALID_ARGUMENT';
+    else code = 'INTERNAL';
+  }
+  return { code, message };
+}
+
+export async function runCommand(name, payload = {}, emit = () => {}, commands = COMMANDS) {
+  const command = commands[name];
+  if (!command) throw commandError('UNKNOWN_COMMAND', `unknown command: ${name}`);
+  return command(payload, emit);
+}
+
+export function request(id, name, payload = {}) {
+  return { type: 'request', id, name, payload };
+}
+
+export function successResponse(id, result) {
+  return { type: 'response', id, ok: true, result };
+}
+
+export function errorResponse(id, error) {
+  return { type: 'response', id, ok: false, error: serializeError(error) };
+}
+
+export async function handleMessage(message, post = () => {}, commands = COMMANDS) {
+  if (message?.type !== 'request') return null;
+  try {
+    const result = await runCommand(message.name, message.payload, (event) => {
+      post({ type: 'event', name: event.type, payload: event });
+    }, commands);
+    return successResponse(message.id, result);
+  } catch (error) {
+    return errorResponse(message.id, error);
+  }
+}
