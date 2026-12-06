@@ -11,7 +11,10 @@
     "ui:build": "pnpm --dir ui build",
     "start": "electron .",
     "pack": "pnpm ui:build && electron-builder --config electron-builder.yml --dir",
-    "dist": "pnpm ui:build && electron-builder --config electron-builder.yml"
+    "dist": "pnpm ui:build && electron-builder --config electron-builder.yml",
+    "dist:mac": "pnpm ui:build && electron-builder --config electron-builder.yml --mac --arm64 --x64",
+    "dist:win": "pnpm ui:build && electron-builder --config electron-builder.yml --win --x64",
+    "dist:linux": "pnpm ui:build && electron-builder --config electron-builder.yml --linux --x64"
   },
   "devDependencies": {
     "electron": "38.8.6",

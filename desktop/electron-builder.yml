@@ -32,7 +32,10 @@ mac:
   gatekeeperAssess: false
   entitlements: build/entitlements.mac.plist
   entitlementsInherit: build/entitlements.mac.plist
-  notarize: true
+  # 公证需要 Apple 凭据，默认关闭；CI 在检测到 APPLE_ID 与 CSC_LINK 时用 -c.mac.notarize=true 打开。
+  notarize: false
+dmg:
+  title: Marina ${version}
 win:
   target:
     - nsis
