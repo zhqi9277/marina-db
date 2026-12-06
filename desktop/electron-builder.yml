@@ -1,0 +1,57 @@
+appId: com.zhqi9277.marina
+productName: Marina
+artifactName: Marina-${version}-${os}-${arch}.${ext}
+directories:
+  output: release
+  buildResources: build
+files:
+  - main/**/*
+  - preload/**/*
+  - worker/**/*
+  - core/**/*
+  - package.json
+extraResources:
+  - from: ui/dist
+    to: ui
+  - from: ../src
+    to: src
+  - from: ../assets
+    to: assets
+  - from: ../bin
+    to: bin
+asar: true
+asarUnpack:
+  - worker/**/*
+  - core/**/*
+mac:
+  target:
+    - dmg
+  category: public.app-category.developer-tools
+  icon: ../assets/logo.png
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  notarize: true
+win:
+  target:
+    - nsis
+  icon: ../assets/logo.png
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  deleteAppDataOnUninstall: false
+  include: build/installer.nsh
+linux:
+  target:
+    - AppImage
+  category: Development
+  icon: ../assets/logo.png
+publish:
+  provider: github
+  owner: zhqi9277
+  repo: marina-db
+  releaseType: release
