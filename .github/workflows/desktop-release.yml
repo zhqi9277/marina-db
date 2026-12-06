@@ -1,11 +1,17 @@
 # 构建 Windows、macOS、Linux 桌面安装包，并作为 GitHub Release 资产发布。
 # 桌面版用独立标签命名空间（desktop-vX.Y.Z），与 CLI 的 npm 发布（vX.Y.Z）互不干扰。
+# 推送到 main 且改动 desktop/ 时会用当前 desktop/package.json 版本重建安装包，
+# 覆盖同一版本 Release 里的资产；正式发版请打 desktop-vX.Y.Z 标签。
 
 name: Desktop Release
 
 on:
   push:
     tags: ['desktop-v*']
+    branches: [main]
+    paths:
+      - desktop/**
+      - .github/workflows/desktop-release.yml
   workflow_dispatch:
 
 permissions:
@@ -46,13 +52,13 @@ jobs:
       - name: Verify the tag matches the desktop version
         shell: bash
         env:
-          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
         run: |
           version="$(node -p "require('./desktop/package.json').version")"
           expected="desktop-v$version"
-          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            echo "manual run: release tag will be $expected"
+          if [ "$REF_TYPE" != "tag" ]; then
+            echo "building installers for $expected (tag $expected will be used)"
             exit 0
           fi
           if [ "$REF_NAME" != "$expected" ]; then
@@ -67,28 +73,34 @@ jobs:
       - name: Build the UI
         run: pnpm --dir desktop ui:build
 
-      - name: Package installers (macOS)
-        if: runner.os == 'macOS'
+      - name: Package installers
         shell: bash
         run: |
-          extra=()
-          if [ -n "$APPLE_ID" ] && [ -n "$CSC_LINK" ]; then
-            extra+=(-c.mac.notarize=true)
+          set -o pipefail
+          notarize_flag=""
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            args="--mac --arm64 --x64"
+            if [ -n "$APPLE_ID" ] && [ -n "$CSC_LINK" ]; then
+              notarize_flag="-c.mac.notarize=true"
+            fi
+          elif [ "$RUNNER_OS" = "Windows" ]; then
+            args="--win --x64"
+          else
+            args="--linux --x64"
           fi
-          pnpm --dir desktop exec electron-builder --config electron-builder.yml \
-            --mac --arm64 --x64 --publish never "${extra[@]}"
+          pnpm --dir desktop exec electron-builder \
+            --config electron-builder.yml $args --publish never $notarize_flag \
+            2>&1 | tee package.log
 
-      - name: Package installers (Windows)
-        if: runner.os == 'Windows'
-        run: >-
-          pnpm --dir desktop exec electron-builder --config electron-builder.yml
-          --win --x64 --publish never
-
-      - name: Package installers (Linux)
-        if: runner.os == 'Linux'
-        run: >-
-          pnpm --dir desktop exec electron-builder --config electron-builder.yml
-          --linux --x64 --publish never
+      - name: Report packaging errors
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f package.log ]; then
+            tail -40 package.log | while IFS= read -r line; do
+              echo "::error::$(printf '%s' "$line" | cut -c1-400)"
+            done
+          fi
 
       - name: Collect installers
         uses: actions/upload-artifact@v7
