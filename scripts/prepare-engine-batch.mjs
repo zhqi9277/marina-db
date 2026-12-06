@@ -41,7 +41,7 @@ async function pin(url, { sha256, shaUrl } = {}) {
     digest.update(chunk);
     size += chunk.length;
   }
-  const expectedSize = Number(archive.headers.get('content-length'));
+  const expectedSize = archive.headers.get('content-encoding') ? 0 : Number(archive.headers.get('content-length'));
   if (!size || (expectedSize && size !== expectedSize)) throw new Error('incomplete archive: ' + url);
   return { url, sha256: digest.digest('hex'), size };
 }

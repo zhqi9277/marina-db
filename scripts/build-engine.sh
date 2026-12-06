@@ -55,7 +55,7 @@ case "$ENGINE" in
           uname_S=Linux uname_M=aarch64 MALLOC=libc USE_SYSTEMD=no OPTIMIZATION=-O2 \
           PREFIX="$PREFIX" install
       else
-        make -j"$JOBS" MALLOC=libc PREFIX="$PREFIX" install
+        make -C src -j"$JOBS" MALLOC=libc PREFIX="$PREFIX" install
       fi
     )
     ;;
