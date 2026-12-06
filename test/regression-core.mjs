@@ -768,7 +768,10 @@ function tarballWith(prefix, files) {
   }
   const tarball = path.join(tmp(`${prefix}-tar`), `${prefix}.tar.gz`);
   const res = spawnSync('tar', ['-czf', tarball, '-C', source, '.']);
-  assert.equal(res.status, 0, `tar fixture failed: ${String(res.stderr || '')}`);
+  if (res.status !== 0) {
+    const detail = String(res.stderr || res.error || '').trim().split('\n').join(' | ');
+    throw new Error(`tar fixture failed with ${String(res.status)}: ${detail}`);
+  }
   return tarball;
 }
 
