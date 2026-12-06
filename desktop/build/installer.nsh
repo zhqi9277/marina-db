@@ -36,9 +36,10 @@ Function MarinaDataDirPageCreate
 
   ${NSD_CreateLabel} 0 0 100% 24u "数据库文件和备份保存在这里，路径可以直接编辑；建议保留末尾的 Marina 文件夹。"
   Pop $0
-  ${NSD_CreateDirRequest} 0 30u 100% 14u
+  ; NSD_Create* 直接展开成 nsDialogs::CreateControl，最后一个参数是控件文字，
+  ; 少传它插件就会返回 error，控件不会出现。
+  ${NSD_CreateDirRequest} 0 30u 100% 14u "$MarinaDataDir"
   Pop $MarinaDataDirText
-  ${NSD_SetText} $MarinaDataDirText "$MarinaDataDir"
 
   nsDialogs::Show
 FunctionEnd
