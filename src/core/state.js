@@ -59,7 +59,11 @@ function acquireLock() {
         try { fs.rmSync(LOCK, { recursive: true, force: true }); } catch {}
       };
     } catch (e) {
-      if (e.code !== 'EEXIST') throw e;
+      // Windows 上并发 mkdir 的失败方有时拿到 EPERM/EACCES 而不是 EEXIST；
+      // 只有锁目录确实存在时才算争用，否则照原样抛出。
+      const contended = e.code === 'EEXIST'
+        || ((e.code === 'EPERM' || e.code === 'EACCES') && fs.existsSync(LOCK));
+      if (!contended) throw e;
     }
 
     let stat = null;
