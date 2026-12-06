@@ -316,6 +316,182 @@ body {
   width: 100%;
 }
 
+.marina-install-status {
+  border-top: 1px solid var(--marina-border);
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
+.marina-install-phase {
+  color: var(--marina-muted);
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+
+.marina-install-elapsed {
+  float: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.marina-log {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.marina-log-bar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.marina-log-bar h2 {
+  font-size: 18px;
+  margin: 0 6px 0 0;
+}
+
+.marina-log-search {
+  max-width: 200px;
+}
+
+.marina-log-list {
+  background: var(--marina-panel);
+  border: 1px solid var(--marina-border);
+  border-radius: 10px;
+  font-family: var(--marina-code);
+  font-size: 12.5px;
+  max-height: 60vh;
+  overflow: auto;
+  padding: 6px 0;
+}
+
+.marina-log-row {
+  align-items: start;
+  border-left: 3px solid transparent;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 92px 62px 60px minmax(0, 1fr);
+  padding: 5px 12px;
+}
+
+.marina-log-row + .marina-log-row {
+  border-top: 1px dashed var(--marina-border);
+}
+
+.marina-log-time,
+.marina-log-source {
+  color: var(--marina-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.marina-log-source {
+  text-transform: uppercase;
+}
+
+.marina-log-message {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.marina-log-row--debug {
+  color: var(--marina-muted);
+}
+
+.marina-log-row--warn {
+  background: rgba(233, 162, 59, 0.12);
+  border-left-color: #e9a23b;
+}
+
+.marina-log-row--error {
+  background: rgba(217, 54, 62, 0.1);
+  border-left-color: #d9363e;
+  font-weight: 500;
+}
+
+.marina-log-foot {
+  color: var(--marina-muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+.marina-doctor-bar {
+  align-items: flex-start;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.marina-doctor-bar h2 {
+  margin: 0;
+}
+
+.marina-doctor-summary {
+  color: var(--marina-muted);
+  font-size: 13px;
+  margin: 6px 0 0;
+}
+
+.marina-doctor-summary--bad {
+  color: #a12a30;
+}
+
+.marina-doctor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.marina-doctor-card--bad {
+  border-color: rgba(217, 54, 62, 0.45);
+  box-shadow: inset 3px 0 0 #d9363e;
+}
+
+.marina-doctor-head {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.marina-doctor-name {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.marina-doctor-key {
+  background: var(--marina-bg);
+  border-radius: 4px;
+  color: var(--marina-muted);
+  font-family: var(--marina-code);
+  font-size: 11px;
+  padding: 1px 5px;
+}
+
+.marina-doctor-value {
+  flex: 1;
+  font-family: var(--marina-code);
+  font-size: 12.5px;
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.marina-doctor-hint {
+  color: #a12a30;
+  font-size: 12px;
+  margin: 0;
+}
+
+.marina-doctor-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .el-drawer__header {
   align-items: center;
   margin-bottom: 12px;

@@ -158,6 +158,17 @@ async function installTarget(target, opts, port) {
     : `${target.indexSource} · ${target.urls[0]}`;
   info(`${engine.label} ${version}  ${color.gray(`(${origin})`)}`);
 
+  // download reports its own byte progress; the remaining stages are reported
+  // here so a long extraction or first-run init is not an indefinite spinner
+  const report = (phase) => opts.onProgress?.({
+    phase,
+    label: `${engine.key}@${version}`,
+    received: 0,
+    total: 0,
+    percent: 0,
+    speed: 0,
+  });
+
   const { tarball, sha256 } = await fetchPackage(target, { onProgress: opts.onProgress });
   const pending = pendingInstallFile(engine, major, version);
   const interrupted = fs.existsSync(pending);
@@ -169,6 +180,7 @@ async function installTarget(target, opts, port) {
   let ctx;
   try {
     if (wasInstalled && opts.force) fs.renameSync(destination, backup);
+    report('extract');
     await materializePayload({ ...target, tarball }, engine, { force: opts.force || interrupted });
     ctx = buildCtx(engine, { major, version, port });
     if (!ctx.root) throw new Error(`payload for ${engine.label} ${version} is incomplete`);
@@ -177,11 +189,13 @@ async function installTarget(target, opts, port) {
       const cfg = renderConfig(ctx, { force: opts.force || portChanged });
       if (cfg.written) ok(`config written: ${cfg.path}`);
       const bootstrap = path.join(ctx.etcDir, '.bootstrap-pending');
+      report('init');
       const init = await engine.init?.(ctx);
       if (init?.created) {
         ok(`datadir initialized: ${ctx.dataDir}`);
         if (engine.postInit) fs.writeFileSync(bootstrap, '');
       }
+      report('startup');
       await start(ctx, { quiet: true });
       try {
         if (engine.postInit && fs.existsSync(bootstrap)) {
@@ -210,6 +224,7 @@ async function installTarget(target, opts, port) {
   fs.rmSync(pending, { force: true });
   fs.rmSync(backup, { recursive: true, force: true });
   if (makeActive) ok(`active ${engine.key} -> ${version}`);
+  report('finish');
 
   return {
     key: engine.key,

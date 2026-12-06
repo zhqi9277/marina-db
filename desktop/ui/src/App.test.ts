@@ -58,6 +58,9 @@ function bridge() {
     })),
     removeCli: vi.fn(async () => ({ file: '/Users/tester/.local/bin/marina', removed: true })),
     onProgress: vi.fn(() => () => {}),
+    systemLogs: vi.fn(async () => ({ entries: [], levels: [] })),
+    clearSystemLogs: vi.fn(async () => ({ cleared: true })),
+    onLog: vi.fn(() => () => {}),
   };
 }
 

@@ -1,6 +1,7 @@
 // Main-process side of the IPC bridge: one utilityProcess owns all core calls.
 import { fileURLToPath } from 'node:url';
 import { request } from '../core/commands.js';
+import { coreLogEvent, systemLog } from '../../src/core/systemlog.js';
 
 const WORKER_FILE = fileURLToPath(new URL('../worker/entry.js', import.meta.url));
 
@@ -16,6 +17,7 @@ export async function createBackend({ home } = {}) {
 
   child.on('message', (message) => {
     if (message?.type === 'event') {
+      if (message.name === 'log') systemLog.push(coreLogEvent(message.payload || {}));
       for (const callback of listeners.get(message.name) || []) callback(message.payload);
       return;
     }
@@ -28,7 +30,7 @@ export async function createBackend({ home } = {}) {
   });
 
   child.on('exit', (code) => {
-    console.log(`[marina worker] exit ${code}`);
+    console.warn(`[marina worker] exit ${code}`);
     exitError = new Error(`marina worker exited with ${code}`);
     for (const entry of pending.values()) entry.reject(exitError);
     pending.clear();
@@ -57,12 +59,25 @@ export async function createBackend({ home } = {}) {
 
 export function registerIpc(ipcMain, backend) {
   ipcMain.handle('marina:command', async (_event, message) => {
-    console.log(`[marina ipc] ${message.name}`);
+    console.debug(`[marina ipc] ${message.name}`);
     const result = await backend.invoke(message.name, message.payload);
-    console.log(`[marina ipc] ${message.name} ok`);
+    console.debug(`[marina ipc] ${message.name} ok`);
     return result;
   });
-  return (webContents) => backend.on('progress', (payload) => {
-    if (!webContents.isDestroyed()) webContents.send('marina:event', { type: 'progress', payload });
+  ipcMain.handle('marina:system-logs', async (_event, query) => systemLog.list(query || {}));
+  ipcMain.handle('marina:system-logs-clear', async () => {
+    systemLog.clear();
+    return { cleared: true };
   });
+  return (webContents) => {
+    const send = (type, payload) => {
+      if (!webContents.isDestroyed()) webContents.send('marina:event', { type, payload });
+    };
+    const stopProgress = backend.on('progress', (payload) => send('progress', payload));
+    const stopLogs = systemLog.subscribe((entry) => send('log', entry));
+    return () => {
+      stopProgress();
+      stopLogs();
+    };
+  };
 }

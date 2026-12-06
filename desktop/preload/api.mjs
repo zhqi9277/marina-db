@@ -30,9 +30,18 @@ export function exposeDesktopApi(contextBridge, ipcRenderer) {
     installCli: () => ipcRenderer.invoke('marina:cli-install'),
     removeCli: () => ipcRenderer.invoke('marina:cli-remove'),
     pickFile: () => ipcRenderer.invoke('marina:pick-file'),
+    systemLogs: (query) => ipcRenderer.invoke('marina:system-logs', query),
+    clearSystemLogs: () => ipcRenderer.invoke('marina:system-logs-clear'),
     onProgress: (callback) => {
       const listener = (_event, message) => {
         if (message?.type === 'progress') callback(message.payload);
+      };
+      ipcRenderer.on('marina:event', listener);
+      return () => ipcRenderer.removeListener('marina:event', listener);
+    },
+    onLog: (callback) => {
+      const listener = (_event, message) => {
+        if (message?.type === 'log') callback(message.payload);
       };
       ipcRenderer.on('marina:event', listener);
       return () => ipcRenderer.removeListener('marina:event', listener);

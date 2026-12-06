@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onUnmounted, reactive, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
 import { useI18n } from 'vue-i18n';
 import { api } from '../api';
+import { progressPhaseKey } from '../progress';
 import { useMarinaStore } from '../stores/marina';
 
 const open = defineModel<boolean>({ required: true });
@@ -60,19 +61,41 @@ async function pickPackage() {
 
 async function submit() {
   const refValue = version.value ? `${engineKey.value}@${version.value}` : engineKey.value;
-  await store.install({
+  const result = await store.install({
     ref: refValue,
     port: form.port || null,
     file: useFile.value ? form.file.trim() || undefined : undefined,
     force: form.force,
     use: form.use,
   });
+  if (result) ElMessage.success(t('install.success'));
+  else ElMessage.error(store.error || t('common.error'));
 }
+
+const phasePercent = computed(() => (store.installState?.total ? store.installState.percent : 0));
+const phaseIndeterminate = computed(() => !store.installState?.total);
+const phaseText = computed(() => {
+  const event = store.installState;
+  if (!event) return t('install.preparing');
+  const key = progressPhaseKey(event.phase);
+  return key ? t(key) : event.phase;
+});
+
+const elapsed = ref(0);
+let timer: ReturnType<typeof setInterval> | undefined;
+watch(() => store.installing, (active) => {
+  if (timer) clearInterval(timer);
+  timer = undefined;
+  elapsed.value = 0;
+  if (active) timer = setInterval(() => { elapsed.value += 1; }, 1000);
+}, { immediate: true });
+onUnmounted(() => { if (timer) clearInterval(timer); });
+const elapsedText = computed(() => `${Math.floor(elapsed.value / 60)}:${String(elapsed.value % 60).padStart(2, '0')}`);
 </script>
 
 <template>
   <el-drawer v-model="open" :title="t('install.title')" size="460px">
-    <el-form :model="form" label-width="90px">
+    <el-form :model="form" label-width="90px" :disabled="store.installing">
       <el-form-item :label="t('install.engine')">
         <el-select v-model="engineKey" style="width:100%">
           <el-option v-for="row in engines" :key="row.value" :label="row.label" :value="row.value" />
@@ -100,9 +123,22 @@ async function submit() {
         <el-checkbox v-model="form.use">{{ t('install.use') }}</el-checkbox>
       </el-form-item>
     </el-form>
+    <div v-if="store.installing" class="marina-install-status">
+      <el-progress
+        :percentage="phasePercent"
+        :indeterminate="phaseIndeterminate"
+        :duration="2"
+        :show-text="false"
+        :stroke-width="6"
+      />
+      <p class="marina-install-phase">
+        {{ phaseText }}<template v-if="store.installState?.total"> {{ store.installState.percent }}%</template>
+        <span class="marina-install-elapsed">{{ t('install.elapsed') }} {{ elapsedText }}</span>
+      </p>
+    </div>
     <template #footer>
       <el-button @click="open = false">{{ t('common.cancel') }}</el-button>
-      <el-button type="primary" :disabled="!engineKey" :loading="store.loading" @click="submit">
+      <el-button type="primary" :disabled="!engineKey" :loading="store.installing" @click="submit">
         {{ t('common.submit') }}
       </el-button>
     </template>

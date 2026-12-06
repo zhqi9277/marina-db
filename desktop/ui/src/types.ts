@@ -158,6 +158,21 @@ export interface InstallPayload {
   use?: boolean;
 }
 
+export type SystemLogLevel = 'debug' | 'info' | 'success' | 'warn' | 'error';
+
+export interface SystemLogEntry {
+  id: number;
+  at: string;
+  level: SystemLogLevel;
+  source: string;
+  message: string;
+}
+
+export interface SystemLogResult {
+  entries: SystemLogEntry[];
+  levels: string[];
+}
+
 export interface DesktopApi {
   engines: () => Promise<{ engines: EngineRow[] }>;
   versions: (keys?: string[]) => Promise<{ engines: VersionIndex[] }>;
@@ -186,7 +201,10 @@ export interface DesktopApi {
   installCli: () => Promise<CliInstallResult>;
   removeCli: () => Promise<{ file: string; removed: boolean }>;
   pickFile: () => Promise<string | null>;
+  systemLogs: (query?: { level?: string; limit?: number }) => Promise<SystemLogResult>;
+  clearSystemLogs: () => Promise<{ cleared: boolean }>;
   onProgress: (callback: (event: ProgressEvent) => void) => () => void;
+  onLog: (callback: (entry: SystemLogEntry) => void) => () => void;
 }
 
 export interface WindowApi {

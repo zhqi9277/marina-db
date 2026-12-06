@@ -33,5 +33,8 @@ export const api = {
   installCli: () => bridge().installCli(),
   removeCli: () => bridge().removeCli(),
   pickFile: () => bridge().pickFile(),
+  systemLogs: (query?: { level?: string; limit?: number }) => bridge().systemLogs(query),
+  clearSystemLogs: () => bridge().clearSystemLogs(),
   onProgress: (callback: (event: import('./types').ProgressEvent) => void) => bridge().onProgress(callback),
+  onLog: (callback: (entry: import('./types').SystemLogEntry) => void) => bridge().onLog(callback),
 };

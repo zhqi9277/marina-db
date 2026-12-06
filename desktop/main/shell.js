@@ -9,6 +9,7 @@ import { readChangelog } from '../../src/about.js';
 import {
   installLauncher, launcherDirs, launcherStatus, removeLauncher,
 } from '../core/cli.js';
+import { systemLog } from '../../src/core/systemlog.js';
 
 const EXTERNAL_PROTOCOLS = new Set(['http:', 'https:']);
 const PROJECT_URL = 'https://github.com/zhqi9277/marina-db';
@@ -306,8 +307,9 @@ export async function createShell({ electron, backend, uiFile, preload, icon = n
       openExternalWindow(url);
       return { action: 'deny' };
     });
-    window.webContents.on('console-message', (_event, _level, message) => {
-      console.log(`[marina renderer] ${message}`);
+    window.webContents.on('console-message', (event) => {
+      const { level = 'info', message = '' } = event || {};
+      systemLog.push({ level, source: 'renderer', message });
     });
     window.webContents.on('preload-error', (_event, preloadPath, error) => {
       console.log(`[marina preload error] ${preloadPath}: ${error.message}`);

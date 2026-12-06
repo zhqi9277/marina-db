@@ -3,7 +3,7 @@ import { defineStore } from 'pinia';
 import { api } from '../api';
 import type { LifecycleAction } from '../lifecycle';
 import type {
-  ConnectionInfo, DoctorRow, EngineRow, InstallPayload, ProgressEvent, VersionIndex,
+  ConnectionInfo, DoctorRow, EngineRow, InstallPayload, ProgressEvent, SystemLogEntry, VersionIndex,
 } from '../types';
 
 export const useMarinaStore = defineStore('marina', () => {
@@ -18,9 +18,13 @@ export const useMarinaStore = defineStore('marina', () => {
   const logs = ref('');
   const connection = ref<ConnectionInfo | null>(null);
   const doctor = ref<DoctorRow[]>([]);
+  const doctorAt = ref('');
   const autostart = ref<Record<string, unknown>>({});
   const progress = ref<Record<string, ProgressEvent>>({});
+  const installing = ref(false);
+  const installState = ref<ProgressEvent | null>(null);
   const installTarget = ref<string | null>(null);
+  const systemLogs = ref<SystemLogEntry[]>([]);
 
   const runningCount = computed(() => engines.value.filter((row) => row.state === 'running').length);
   const installedCount = computed(() => engines.value.filter((row) => row.installed.length).length);
@@ -61,12 +65,20 @@ export const useMarinaStore = defineStore('marina', () => {
   }
 
   async function install(payload: InstallPayload) {
-    const data = await run(() => api.install(payload));
-    if (data) {
-      installTarget.value = null;
-      await refresh();
+    installing.value = true;
+    installState.value = null;
+    try {
+      const data = await run(() => api.install(payload));
+      if (data) {
+        installTarget.value = null;
+        await refresh();
+      }
+      return data;
+    } finally {
+      installing.value = false;
+      installState.value = null;
+      clearProgress();
     }
-    return data;
   }
 
   async function lifecycle(refValue: string, action: LifecycleAction) {
@@ -102,7 +114,10 @@ export const useMarinaStore = defineStore('marina', () => {
 
   async function runDoctor() {
     const data = await run(() => api.doctor());
-    if (data) doctor.value = data;
+    if (data) {
+      doctor.value = data;
+      doctorAt.value = new Date().toISOString();
+    }
   }
 
   async function refreshAutostart() {
@@ -128,7 +143,11 @@ export const useMarinaStore = defineStore('marina', () => {
   }
 
   function applyProgress(event: ProgressEvent) {
-    progress.value = { ...progress.value, [event.label]: event };
+    const next = { ...progress.value };
+    if (event.phase === 'done' || event.phase === 'finish') delete next[event.label];
+    else next[event.label] = event;
+    progress.value = next;
+    if (installing.value) installState.value = event;
   }
 
   function clearProgress() {
@@ -147,12 +166,29 @@ export const useMarinaStore = defineStore('marina', () => {
     installTarget.value = null;
   }
 
+  const SYSTEM_LOG_LIMIT = 2000;
+
+  function appendLog(entry: SystemLogEntry) {
+    const next = systemLogs.value.concat(entry);
+    systemLogs.value = next.length > SYSTEM_LOG_LIMIT ? next.slice(-SYSTEM_LOG_LIMIT) : next;
+  }
+
+  async function loadSystemLogs() {
+    const data = await run(() => api.systemLogs({ limit: SYSTEM_LOG_LIMIT }));
+    if (data) systemLogs.value = data.entries;
+  }
+
+  async function clearSystemLogs() {
+    await run(() => api.clearSystemLogs());
+    systemLogs.value = [];
+  }
+
   return {
     engines, versionIndexes, loading, error, versionError, selectedRef, logRef, logLines, logs,
-    connection, doctor, autostart, progress, installTarget, runningCount,
-    installedCount, selectedEngine, refresh, refreshVersions, install, lifecycle,
+    connection, doctor, doctorAt, autostart, progress, installing, installState, installTarget,
+    runningCount, installedCount, selectedEngine, refresh, refreshVersions, install, lifecycle,
     changeVersion, remove, loadConnection, loadLogs, runDoctor, refreshAutostart,
     setAutostart, changePort, changeAccount, applyProgress, clearProgress, select,
-    openInstall, closeInstall,
+    openInstall, closeInstall, systemLogs, appendLog, loadSystemLogs, clearSystemLogs,
   };
 });
