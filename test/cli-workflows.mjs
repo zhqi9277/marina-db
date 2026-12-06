@@ -195,3 +195,13 @@ net.createServer((sock) => sock.end()).listen(port, '127.0.0.1', () => fs.writeF
   assert.notEqual(upgraded.pid, pid);
   json(cli('stop', 'redis', '--json'));
 });
+
+test('test_bug_44_version_matches_package_json', async (t) => {
+  const { cli } = fixture(t);
+  const pkg = JSON.parse(fs.readFileSync(path.join(repo, 'package.json'), 'utf8'));
+  const result = cli('--version');
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), `marina ${pkg.version}`);
+  const { VERSION } = await import('../src/core/version.js');
+  assert.equal(VERSION, pkg.version);
+});

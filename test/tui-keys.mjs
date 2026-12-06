@@ -5,6 +5,7 @@ import http from 'node:http';
 import test from 'node:test';
 import { readKeys } from '../src/tui/screen.js';
 import { App } from '../src/tui/app.js';
+import { VERSION } from '../src/core/version.js';
 
 function fakeScreen(cols = 100, rows = 30) {
   return { cols, rows, lines: [], onResize: null, draw(l) { this.lines = l; } };
@@ -105,7 +106,7 @@ test('title shows the orange logo and help shows the gitee address', () => {
   app.engines = [fakeEngine('mysql', 'MySQL', 'running')];
   app.render();
   let plain = screen.lines.map((l) => l.replace(/\x1b\[[0-9;]*m/g, '')).join('\n');
-  assert.match(plain, /🍊 marina 0\.1\.0/);
+  assert.ok(plain.includes(`🍊 marina ${VERSION}`));
 
   app.mode = 'help';
   app.render();

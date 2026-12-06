@@ -15,6 +15,7 @@ import { findBin } from './install/archive.js';
 import { clientEnv } from './core/env.js';
 import { runDoctor } from './runtime/doctor.js';
 import * as state from './core/state.js';
+import { VERSION } from './core/version.js';
 import {
   out, info, ok, warn, fail, hint, table, jsonOut, color, isInteractive, select, isQuiet, setQuiet,
 } from './ui/console.js';
@@ -618,7 +619,7 @@ export async function main(argv) {
 
 async function dispatch(flags, rest, tail) {
   if (flags.help && !rest.length) return out(HELP);
-  if (flags.version && !rest.length) return out('marina 0.1.0');
+  if (flags.version && !rest.length) return out(`marina ${VERSION}`);
 
   const command = rest[0] || null;
   const args = rest.slice(1);
@@ -667,7 +668,7 @@ async function dispatch(flags, rest, tail) {
     case 'ui': return cmdMenu();
     case 'version':
     case '--version':
-      return out('marina 0.1.0');
+      return out(`marina ${VERSION}`);
     default:
       process.exitCode = 1;
       fail(`unknown command "${command}"`);

@@ -16,8 +16,7 @@ import { listVersions } from '../install/versions.js';
 import { runDoctor } from '../runtime/doctor.js';
 import { isEnabled, enable, disable, enableAll, disableAll } from '../runtime/autostart.js';
 import { setQuiet } from '../ui/console.js';
-
-const VERSION = '0.1.0';
+import { VERSION } from '../core/version.js';
 
 function needsStart(entry) {
   return entry.state !== 'running' && (!entry.runningVersion || entry.runningVersion === entry.version);
