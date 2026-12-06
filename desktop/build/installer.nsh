@@ -1,6 +1,10 @@
 !include "nsDialogs.nsh"
 !include "LogicLib.nsh"
 
+# 卸载器也会编译这份脚本，但不会插入自定义页面；不加保护会让页面函数变成
+# 未引用函数，makensis 以 warning 6010 报出，而打包器默认把告警当错误。
+!ifndef BUILD_UNINSTALLER
+
 Var MarinaDataDirDialog
 Var MarinaDataDirText
 Var MarinaDataDir
@@ -32,6 +36,8 @@ FunctionEnd
 Function MarinaDataDirPageLeave
   ${NSD_GetText} $MarinaDataDirText $MarinaDataDir
 FunctionEnd
+
+!endif
 
 !macro customInstall
   CreateDirectory "$MarinaDataDir"
