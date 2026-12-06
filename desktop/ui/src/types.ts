@@ -1,0 +1,114 @@
+export type EngineState = 'running' | 'degraded' | 'inactive' | 'port-busy' | 'unknown' | 'stopped' | 'absent';
+
+export interface EngineRow {
+  key: string;
+  label: string;
+  kind?: string;
+  installed: string[];
+  version?: string | null;
+  major?: string | null;
+  port?: number;
+  pid?: number | null;
+  state?: EngineState;
+  runningVersion?: string | null;
+  healthy?: boolean;
+}
+
+export interface VersionRow {
+  version: string;
+  major: string;
+  size?: number;
+  sha256?: string;
+  supported?: boolean;
+  source?: string;
+  urls?: string[];
+  installed?: boolean;
+  active?: boolean;
+  kind?: string;
+  reason?: string;
+}
+
+export interface VersionIndex {
+  engine: string;
+  source: string;
+  fetchedAt: string;
+  versions: VersionRow[];
+}
+
+export interface ProgressEvent {
+  type?: string;
+  phase: 'start' | 'download' | 'verify' | 'done' | string;
+  label: string;
+  received: number;
+  total: number;
+  percent: number;
+  speed: number;
+}
+
+export interface ConnectionAccount {
+  user?: string;
+  password?: string;
+  mode?: string;
+  note?: string;
+}
+
+export interface ConnectionInfo {
+  ref: string;
+  key: string;
+  label: string;
+  version: string;
+  host: string;
+  port: number;
+  endpoint: string | null;
+  command: string | null;
+  account: ConnectionAccount;
+}
+
+export interface DoctorRow {
+  name: string;
+  value: string;
+  ok: boolean;
+}
+
+export interface InstallPayload {
+  ref: string;
+  port?: number | null;
+  file?: string;
+  force?: boolean;
+  use?: boolean;
+}
+
+export interface DesktopApi {
+  engines: () => Promise<{ engines: EngineRow[] }>;
+  versions: (keys?: string[]) => Promise<{ engines: VersionIndex[] }>;
+  install: (payload: InstallPayload) => Promise<Record<string, unknown>>;
+  use: (payload: { ref: string; restart?: boolean }) => Promise<Record<string, unknown>>;
+  remove: (payload: { ref: string; purge?: boolean }) => Promise<Record<string, unknown>>;
+  start: (ref: string) => Promise<Record<string, unknown>>;
+  stop: (ref: string) => Promise<Record<string, unknown>>;
+  restart: (ref: string) => Promise<Record<string, unknown>>;
+  status: (ref: string) => Promise<Record<string, unknown>>;
+  logs: (ref: string, lines?: number) => Promise<{ ref: string; lines: number; text: string }>;
+  connection: (ref: string) => Promise<ConnectionInfo>;
+  changePort: (ref: string, port: number) => Promise<Record<string, unknown>>;
+  changeAccount: (ref: string, user?: string, password?: string) => Promise<Record<string, unknown>>;
+  autostartStatus: () => Promise<Record<string, unknown>>;
+  autostartEnable: (refs: string[]) => Promise<Record<string, unknown>>;
+  autostartDisable: (refs: string[]) => Promise<Record<string, unknown>>;
+  doctor: () => Promise<DoctorRow[]>;
+  onProgress: (callback: (event: ProgressEvent) => void) => () => void;
+}
+
+export interface WindowApi {
+  platform: string;
+  minimize: () => void;
+  maximize: () => void;
+  close: () => void;
+}
+
+declare global {
+  interface Window {
+    marinaDesktop?: DesktopApi;
+    marinaWindow?: WindowApi;
+  }
+}

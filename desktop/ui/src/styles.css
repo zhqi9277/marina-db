@@ -1,0 +1,290 @@
+:root {
+  --marina-accent: #e9a23b;
+  --marina-ink: #7a4e28;
+  --marina-success: #6f8f5f;
+  --marina-bg: #f7f6f2;
+  --marina-panel: #ffffff;
+  --marina-border: #e7dfd2;
+  --marina-text: #2f2a24;
+  --marina-muted: #7c7368;
+  --marina-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --marina-font: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei UI', 'Segoe UI', sans-serif;
+}
+
+[data-theme='dark'] {
+  --marina-bg: #1d1b18;
+  --marina-panel: #27231f;
+  --marina-border: #3b352e;
+  --marina-text: #f3eee6;
+  --marina-muted: #b6ada1;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #app { height: 100%; margin: 0; }
+
+body {
+  background: var(--marina-bg);
+  color: var(--marina-text);
+  font-family: var(--marina-font);
+  font-size: 14px;
+}
+
+.marina-app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.marina-titlebar {
+  align-items: center;
+  -webkit-app-region: drag;
+  background: var(--marina-panel);
+  border-bottom: 1px solid var(--marina-border);
+  display: flex;
+  flex: 0 0 40px;
+  height: 40px;
+  justify-content: center;
+  position: relative;
+  user-select: none;
+}
+
+.marina-titlebar-title {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.marina-titlebar-controls {
+  -webkit-app-region: no-drag;
+  display: flex;
+  position: absolute;
+  right: 8px;
+  top: 0;
+}
+
+.marina-titlebar-controls button {
+  background: transparent;
+  border: 0;
+  color: var(--marina-muted);
+  cursor: pointer;
+  font-size: 14px;
+  height: 32px;
+  width: 34px;
+}
+
+.marina-titlebar-controls button:hover {
+  background: var(--marina-border);
+  color: var(--marina-text);
+}
+
+.marina-titlebar-controls .marina-window-close:hover {
+  background: #d9534f;
+  color: #fff;
+}
+
+.marina-shell {
+  flex: 1;
+  min-height: 0;
+}
+
+.marina-aside {
+  background: var(--marina-panel);
+  border-right: 1px solid var(--marina-border);
+}
+
+.marina-brand {
+  padding: 20px 18px 12px;
+}
+
+.marina-brand h1 {
+  color: var(--marina-ink);
+  font-size: 20px;
+  margin: 0;
+}
+
+[data-theme='dark'] .marina-brand h1 { color: var(--marina-accent); }
+
+.marina-brand p {
+  color: var(--marina-muted);
+  font-size: 12px;
+  margin: 4px 0 0;
+}
+
+.marina-header {
+  align-items: center;
+  background: var(--marina-panel);
+  border-bottom: 1px solid var(--marina-border);
+  display: flex;
+  gap: 12px;
+  height: 64px;
+}
+
+.marina-main { padding: 20px; overflow: auto; }
+
+.marina-footer {
+  align-items: center;
+  background: var(--marina-panel);
+  border-top: 1px solid var(--marina-border);
+  display: flex;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 16px;
+}
+
+.marina-card {
+  background: var(--marina-panel);
+  border: 1px solid var(--marina-border);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.marina-card-actions {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 12px;
+}
+
+.marina-card-actions .el-button {
+  margin: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+  width: 100%;
+}
+
+.marina-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.marina-engines-layout {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 200px minmax(0, 1fr);
+}
+
+.marina-engine-list {
+  align-self: start;
+  background: var(--marina-panel);
+  border: 1px solid var(--marina-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.marina-engine-item {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--marina-border);
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  justify-content: space-between;
+  padding: 12px 14px;
+  text-align: left;
+  width: 100%;
+}
+
+.marina-engine-item:last-child { border-bottom: 0; }
+.marina-engine-item:hover { background: var(--marina-bg); }
+.marina-engine-item.active { background: var(--marina-bg); color: var(--marina-text); font-weight: 600; }
+.marina-engine-count { color: var(--marina-muted); font-size: 12px; }
+
+.marina-engine-detail-head {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.marina-version-warning {
+  background: var(--marina-bg);
+  border-radius: 6px;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+}
+
+.marina-version-empty {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+}
+
+.marina-version-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.marina-version-group {
+  border: 1px solid var(--marina-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.marina-version-group-title {
+  background: var(--marina-bg);
+  border-bottom: 1px solid var(--marina-border);
+  font-weight: 600;
+  padding: 8px 12px;
+}
+
+.marina-version-list { display: flex; flex-direction: column; }
+
+.marina-version-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  padding: 10px 12px;
+}
+
+.marina-version-row + .marina-version-row { border-top: 1px solid var(--marina-border); }
+
+.marina-version-main { align-items: baseline; display: flex; flex: 1 1 200px; gap: 10px; }
+
+.marina-version-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+
+.marina-metrics {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  margin-bottom: 18px;
+}
+
+.metric-value {
+  color: var(--marina-ink);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+[data-theme='dark'] .metric-value { color: var(--marina-accent); }
+
+.muted { color: var(--marina-muted); }
+
+.marina-code {
+  font-family: var(--marina-code);
+  word-break: break-all;
+}
+
+.marina-error {
+  background: rgba(217, 54, 62, 0.08);
+  border: 1px solid rgba(217, 54, 62, 0.3);
+  border-radius: 8px;
+  color: #a12a30;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+}
+
+.marina-empty {
+  color: var(--marina-muted);
+  padding: 32px 12px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

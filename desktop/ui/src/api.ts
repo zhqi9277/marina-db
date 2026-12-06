@@ -1,0 +1,27 @@
+import type { DesktopApi } from './types';
+
+function bridge(): DesktopApi {
+  if (!window.marinaDesktop) throw new Error('Marina desktop bridge is unavailable');
+  return window.marinaDesktop;
+}
+
+export const api = {
+  engines: () => bridge().engines(),
+  versions: (keys?: string[]) => bridge().versions(keys),
+  install: (payload: Parameters<DesktopApi['install']>[0]) => bridge().install(payload),
+  use: (payload: Parameters<DesktopApi['use']>[0]) => bridge().use(payload),
+  remove: (payload: Parameters<DesktopApi['remove']>[0]) => bridge().remove(payload),
+  start: (ref: string) => bridge().start(ref),
+  stop: (ref: string) => bridge().stop(ref),
+  restart: (ref: string) => bridge().restart(ref),
+  status: (ref: string) => bridge().status(ref),
+  logs: (ref: string, lines = 80) => bridge().logs(ref, lines),
+  connection: (ref: string) => bridge().connection(ref),
+  changePort: (ref: string, port: number) => bridge().changePort(ref, port),
+  changeAccount: (ref: string, user?: string, password?: string) => bridge().changeAccount(ref, user, password),
+  autostartStatus: () => bridge().autostartStatus(),
+  autostartEnable: (refs: string[]) => bridge().autostartEnable(refs),
+  autostartDisable: (refs: string[]) => bridge().autostartDisable(refs),
+  doctor: () => bridge().doctor(),
+  onProgress: (callback: (event: import('./types').ProgressEvent) => void) => bridge().onProgress(callback),
+};
