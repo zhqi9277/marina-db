@@ -3,6 +3,12 @@
 安装包发布在 [GitHub Releases](https://github.com/zhqi9277/marina-db/releases)，标签为 `desktop-vX.Y.Z`。
 CLI 与核心的变更记录在仓库根目录的 [`CHANGELOG.md`](../CHANGELOG.md)。
 
+## [0.4.0] - 2026-12-06
+
+### Changed
+
+- 版本号与 CLI、npm 包统一，从 0.4.0 起 Marina Desktop 与 `marina` 命令共用同一个版本号，一起发布。桌面版此前的 0.1.x 版本号不再延续；安装包更新只比较版本大小，0.4.0 高于所有 0.1.x，已安装的用户会正常收到更新。
+
 ## [0.1.10] - 2026-12-06
 
 ### Changed

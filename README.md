@@ -29,7 +29,7 @@ Marina manages eight local database engines for development, covering SQL, docum
 | Desktop app | GitHub Releases tagged `desktop-v*`: a `.dmg` for macOS arm64 and x64, a `.exe` for Windows x64 and an `.AppImage` for Linux x64, each with `latest*.yml` update manifests |
 | Engine archives | `engines-<database>` GitHub Releases, referenced by the published catalog |
 
-Desktop installers are built by CI on macOS 15, Windows Server 2022 and Ubuntu 22.04. Since 0.1.10 the CLI and the desktop app share one version number, so `v0.1.10` and `desktop-v0.1.10` are the same release; earlier CLI releases were auto-incremented and the npm package reached 0.3.2 that way. [Latest CLI release](https://github.com/zhqi9277/marina-db/releases?q=v) · [Latest desktop release](https://github.com/zhqi9277/marina-db/releases?q=desktop-v)
+Desktop installers are built by CI on macOS 15, Windows Server 2022 and Ubuntu 22.04. Since 0.4.0 the CLI and the desktop app share one version number, so `v0.4.0` and `desktop-v0.4.0` are the same release. Earlier CLI releases were auto-incremented and the npm package reached 0.3.2 that way; npm only accepts increasing versions, which is why the shared numbering starts above it. [Latest CLI release](https://github.com/zhqi9277/marina-db/releases?q=v) · [Latest desktop release](https://github.com/zhqi9277/marina-db/releases?q=desktop-v)
 
 ## Supported databases
 
