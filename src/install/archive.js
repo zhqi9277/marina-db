@@ -11,7 +11,9 @@ export { expandArchiveArgs } from '../host/win32.js';
 
 export function spawnAsync(cmd, args, opts = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { stdio: [opts.input ? 'pipe' : 'ignore', 'pipe', 'pipe'], env: clientEnv(), ...opts });
+    // the desktop app has no console, so a tar/7z child would pop up its own
+    // window on Windows; every caller here only reads the pipes
+    const child = spawn(cmd, args, { stdio: [opts.input ? 'pipe' : 'ignore', 'pipe', 'pipe'], env: clientEnv(), windowsHide: true, ...opts });
     let stdout = '';
     let stderr = '';
     child.stdout?.on('data', (d) => (stdout += d));

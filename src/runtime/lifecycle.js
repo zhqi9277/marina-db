@@ -250,7 +250,7 @@ async function startService(ctx, { quiet = false, timeoutMs = ctx.engine.startTi
     // wrapper (e.g. pg_ctl -w) — it daemonizes; ignore stdio so the daemon does
     // not inherit our pipes and leak server logs into the CLI output
     await new Promise((resolve, reject) => {
-      const child = spawn(spec.cmd, spec.args, { cwd, stdio: 'ignore', env });
+      const child = spawn(spec.cmd, spec.args, { cwd, stdio: 'ignore', env, windowsHide: true });
       child.on('error', reject);
       child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`${path.basename(spec.cmd)} exited ${code}`))));
     });
@@ -259,7 +259,9 @@ async function startService(ctx, { quiet = false, timeoutMs = ctx.engine.startTi
     let child;
     try {
       const stdio = log === null ? 'ignore' : ['ignore', log, log];
-      child = spawn(spec.cmd, spec.args, { cwd, detached: true, stdio, env });
+      // `detached` gives Windows a new console window for every server; hide it,
+      // otherwise a black cmd box stays open next to a GUI or CLI start
+      child = spawn(spec.cmd, spec.args, { cwd, detached: true, stdio, env, windowsHide: true });
     } finally {
       if (log !== null) fs.closeSync(log);
     }
