@@ -3,7 +3,7 @@
 Notable changes to the Marina CLI and core, published as `@zhqi9277/marina-db`.
 The desktop app keeps its own log in [`desktop/CHANGELOG.md`](desktop/CHANGELOG.md).
 
-## [Unreleased]
+## [0.4.1] - 2026-12-08
 
 ### Added
 
