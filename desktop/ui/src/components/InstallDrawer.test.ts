@@ -2,13 +2,14 @@ import { flushPromises, mount } from '@vue/test-utils';
 import ElementPlus from 'element-plus';
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { nextTick } from 'vue';
 import InstallDrawer from './InstallDrawer.vue';
 import { i18n } from '../i18n';
 import { useMarinaStore } from '../stores/marina';
 import type { DesktopApi } from '../types';
 
-function bridge(install: () => Promise<Record<string, unknown>> = async () => ({})) {
+type InstallRequest = { ref: string; taskId?: string };
+
+function bridge(install: (payload: InstallRequest) => Promise<Record<string, unknown>> = async () => ({})) {
   return {
     engines: vi.fn(async () => ({ engines: [] })),
     versions: vi.fn(async () => ({ engines: [] })),
@@ -71,7 +72,7 @@ describe('Install drawer local package', () => {
       .toBe('/tmp/mysql-8.4.11-macos15-arm64.tar.gz');
   });
 
-  it('test_desktop_install_01_install_phase_status_replaces_indefinite_spinner', async () => {
+  it('test_desktop_install_01_submit_queues_a_task_and_closes_the_drawer', async () => {
     let finish: (() => void) | undefined;
     const api = bridge(() => new Promise<Record<string, unknown>>((resolve) => {
       finish = () => resolve({});
@@ -94,18 +95,53 @@ describe('Install drawer local package', () => {
     const submit = wrapper.findAll('button').find((button) => button.text().trim() === '提交');
     await submit?.trigger('click');
     await flushPromises();
-    expect(store.installing).toBe(true);
-    expect(wrapper.find('.marina-install-phase').text()).toContain('准备中');
 
-    store.applyProgress({ phase: 'download', label: 'mysql.tar.gz', received: 50, total: 100, percent: 50, speed: 1 });
-    store.applyProgress({ phase: 'extract', label: 'mysql@8.4.11', received: 0, total: 0, percent: 0, speed: 0 });
-    await nextTick();
-    expect(wrapper.find('.marina-install-phase').text()).toContain('解压安装包');
+    const payload = api.install.mock.calls[0][0];
+    expect(payload.ref.startsWith('mysql@8.4')).toBe(true);
+    expect(payload.taskId).toBeTruthy();
+    expect(store.runningTasks.map((task) => task.ref)).toEqual([payload.ref]);
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false]);
+
+    store.applyProgress({
+      phase: 'download', label: 'mysql.tar.gz', received: 50, total: 100, percent: 50, speed: 1, taskId: payload.taskId,
+    });
+    expect(store.tasks[0].phase).toBe('download');
+    expect(store.tasks[0].percent).toBe(50);
+
+    store.applyProgress({
+      phase: 'extract', label: 'mysql@8.4.11', received: 0, total: 0, percent: 0, speed: 0, taskId: payload.taskId,
+    });
+    expect(store.tasks[0].phase).toBe('extract');
 
     finish?.();
     await flushPromises();
-    expect(store.installing).toBe(false);
-    expect(wrapper.find('.marina-install-phase').exists()).toBe(false);
-    expect(store.progress).toEqual({});
+    expect(store.tasks[0].status).toBe('done');
+    expect(store.runningTasks).toEqual([]);
+  });
+
+  it('test_desktop_install_02_same_engine_install_waits_for_the_running_task', async () => {
+    const api = bridge();
+    window.marinaDesktop = api as unknown as DesktopApi;
+    const store = useMarinaStore();
+    store.engines = [{
+      key: 'mysql', label: 'MySQL', installed: [], port: 3306, state: 'stopped',
+    }];
+    store.versionIndexes = [{
+      engine: 'mysql', source: 'test', fetchedAt: '2026-12-06', versions: [{ version: '8.4.11', major: '8.4' }],
+    }];
+    store.tasks = [{
+      id: 'install-0', ref: 'mysql@8.4.11', status: 'running', phase: 'download',
+      percent: 20, received: 2, total: 10, speed: 1, error: '',
+    }];
+
+    const wrapper = mount(InstallDrawer, {
+      props: { modelValue: true, initialRef: 'mysql@8.4' },
+      global: { plugins: [ElementPlus, i18n] },
+    });
+    await flushPromises();
+
+    const submit = wrapper.findAll('button').find((button) => button.text().trim() === '提交');
+    expect(submit?.attributes('disabled')).toBeDefined();
+    expect(wrapper.text()).toContain('该数据库正在安装');
   });
 });

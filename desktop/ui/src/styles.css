@@ -131,6 +131,26 @@ body {
   padding: 0 16px;
 }
 
+.marina-task {
+  border-bottom: 1px solid var(--marina-border);
+  padding: 12px 0;
+}
+
+.marina-task-head {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.marina-task-line { margin: 6px 0 0; }
+
+.marina-task-error {
+  color: var(--el-color-danger);
+  margin: 6px 0 0;
+  word-break: break-word;
+}
+
 .marina-card {
   background: var(--marina-panel);
   border: 1px solid var(--marina-border);

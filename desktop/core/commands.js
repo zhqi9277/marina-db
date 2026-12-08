@@ -66,13 +66,15 @@ export const COMMANDS = {
     return { engines: await listVersionIndexes(selected) };
   },
 
-  install: async ({ ref, port, force, file, version, use } = {}, emit) => installer.install(requireRef(ref), {
+  install: async ({ ref, port, force, file, version, use, taskId } = {}, emit) => installer.install(requireRef(ref), {
     port,
     force,
     file,
     version,
     use,
-    onProgress: (event) => emit({ type: 'progress', ...event }),
+    // the renderer runs several installs at once and tags each request with its
+    // own id, so progress events have to say which task they belong to
+    onProgress: (event) => emit({ type: 'progress', ...event, ...(typeof taskId === 'string' && taskId ? { taskId } : {}) }),
   }),
 
   use: async ({ ref, restart } = {}) => {

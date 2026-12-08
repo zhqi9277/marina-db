@@ -6,6 +6,18 @@ import type {
   ConnectionInfo, DoctorRow, EngineRow, InstallPayload, ProgressEvent, SystemLogEntry, VersionIndex,
 } from '../types';
 
+export interface InstallTask {
+  id: string;
+  ref: string;
+  status: 'running' | 'done' | 'error';
+  phase: string;
+  percent: number;
+  received: number;
+  total: number;
+  speed: number;
+  error: string;
+}
+
 export const useMarinaStore = defineStore('marina', () => {
   const engines = ref<EngineRow[]>([]);
   const versionIndexes = ref<VersionIndex[]>([]);
@@ -21,18 +33,24 @@ export const useMarinaStore = defineStore('marina', () => {
   const doctorAt = ref('');
   const autostart = ref<Record<string, unknown>>({});
   const progress = ref<Record<string, ProgressEvent>>({});
-  const installing = ref(false);
-  const installState = ref<ProgressEvent | null>(null);
+  const tasks = ref<InstallTask[]>([]);
+  const tasksOpen = ref(false);
   const installTarget = ref<string | null>(null);
   const systemLogs = ref<SystemLogEntry[]>([]);
 
   const runningCount = computed(() => engines.value.filter((row) => row.state === 'running').length);
   const installedCount = computed(() => engines.value.filter((row) => row.installed.length).length);
+  const runningTasks = computed(() => tasks.value.filter((task) => task.status === 'running'));
+  const busyEngines = computed(() => new Set(runningTasks.value.map((task) => task.ref.split('@')[0])));
   const selectedEngine = computed(() => {
     if (!selectedRef.value) return null;
     const key = selectedRef.value.split('@')[0];
     return engines.value.find((row) => row.key === key) || null;
   });
+
+  function engineBusy(key: string) {
+    return busyEngines.value.has(key);
+  }
 
   async function run<T>(fn: () => Promise<T>): Promise<T | undefined> {
     loading.value = true;
@@ -64,21 +82,66 @@ export const useMarinaStore = defineStore('marina', () => {
     }
   }
 
-  async function install(payload: InstallPayload) {
-    installing.value = true;
-    installState.value = null;
+  let installSeq = 0;
+
+  // Every install becomes a task in the download list, so several engines can be
+  // fetched at the same time; the promise settles the task, progress events only
+  // update it.
+  async function startInstall(payload: InstallPayload) {
+    const engineKey = payload.ref.split('@')[0];
+    if (engineBusy(engineKey)) return false;
+    const id = `install-${++installSeq}`;
+    const task: InstallTask = {
+      id,
+      ref: payload.ref,
+      status: 'running',
+      phase: 'start',
+      percent: 0,
+      received: 0,
+      total: 0,
+      speed: 0,
+      error: '',
+    };
+    tasks.value = [task, ...tasks.value].slice(0, 20);
+    error.value = '';
     try {
-      const data = await run(() => api.install(payload));
-      if (data) {
-        installTarget.value = null;
-        await refresh();
-      }
-      return data;
-    } finally {
-      installing.value = false;
-      installState.value = null;
-      clearProgress();
+      await api.install({ ...payload, taskId: id });
+      patchTask(id, { status: 'done', phase: 'finish', percent: 100 });
+      await refresh();
+      return true;
+    } catch (cause) {
+      patchTask(id, { status: 'error', error: cause instanceof Error ? cause.message : String(cause) });
+      return false;
     }
+  }
+
+  function patchTask(id: string, patch: Partial<InstallTask>) {
+    tasks.value = tasks.value.map((task) => (task.id === id ? { ...task, ...patch } : task));
+  }
+
+  function clearFinishedTasks() {
+    tasks.value = tasks.value.filter((task) => task.status === 'running');
+  }
+
+  function taskError(refValue: string) {
+    const failed = tasks.value.find((task) => task.ref === refValue && task.status === 'error');
+    return failed?.error || error.value;
+  }
+
+  function openTasks() {
+    tasksOpen.value = true;
+  }
+
+  function closeTasks() {
+    tasksOpen.value = false;
+  }
+
+  function openInstall(refValue = '') {
+    installTarget.value = refValue;
+  }
+
+  function closeInstall() {
+    installTarget.value = null;
   }
 
   async function lifecycle(refValue: string, action: LifecycleAction) {
@@ -143,11 +206,20 @@ export const useMarinaStore = defineStore('marina', () => {
   }
 
   function applyProgress(event: ProgressEvent) {
+    if (event.taskId && tasks.value.some((task) => task.id === event.taskId)) {
+      patchTask(event.taskId, {
+        phase: event.phase,
+        percent: event.percent,
+        received: event.received,
+        total: event.total,
+        speed: event.speed,
+      });
+      return;
+    }
     const next = { ...progress.value };
     if (event.phase === 'done' || event.phase === 'finish') delete next[event.label];
     else next[event.label] = event;
     progress.value = next;
-    if (installing.value) installState.value = event;
   }
 
   function clearProgress() {
@@ -156,14 +228,6 @@ export const useMarinaStore = defineStore('marina', () => {
 
   function select(refValue: string) {
     selectedRef.value = refValue;
-  }
-
-  function openInstall(refValue = '') {
-    installTarget.value = refValue;
-  }
-
-  function closeInstall() {
-    installTarget.value = null;
   }
 
   const SYSTEM_LOG_LIMIT = 2000;
@@ -185,10 +249,11 @@ export const useMarinaStore = defineStore('marina', () => {
 
   return {
     engines, versionIndexes, loading, error, versionError, selectedRef, logRef, logLines, logs,
-    connection, doctor, doctorAt, autostart, progress, installing, installState, installTarget,
-    runningCount, installedCount, selectedEngine, refresh, refreshVersions, install, lifecycle,
-    changeVersion, remove, loadConnection, loadLogs, runDoctor, refreshAutostart,
-    setAutostart, changePort, changeAccount, applyProgress, clearProgress, select,
-    openInstall, closeInstall, systemLogs, appendLog, loadSystemLogs, clearSystemLogs,
+    connection, doctor, doctorAt, autostart, progress, tasks, tasksOpen, installTarget,
+    runningTasks, runningCount, installedCount, selectedEngine, engineBusy, refresh, refreshVersions,
+    startInstall, lifecycle, changeVersion, remove, loadConnection, loadLogs, runDoctor,
+    refreshAutostart, setAutostart, changePort, changeAccount, applyProgress, clearProgress,
+    clearFinishedTasks, openTasks, closeTasks, taskError, select, openInstall, closeInstall, systemLogs,
+    appendLog, loadSystemLogs, clearSystemLogs,
   };
 });

@@ -3,13 +3,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useMarinaStore } from './marina';
 import type { DesktopApi } from '../types';
 
-function mockBridge() {
+type InstallRequest = { ref: string; taskId?: string };
+
+function mockBridge(installImpl: (payload: InstallRequest) => Promise<Record<string, unknown>> = async (payload) => ({ ref: payload.ref })) {
   return {
     engines: vi.fn(async () => ({ engines: [{
       key: 'redis', label: 'Redis', installed: ['7.4.1'], port: 6379, state: 'running' as const,
     }] })),
     versions: vi.fn(async () => ({ engines: [] })),
-    install: vi.fn(async () => ({})),
+    install: vi.fn(installImpl),
     use: vi.fn(async () => ({})),
     remove: vi.fn(async () => ({})),
     start: vi.fn(async () => ({})),
@@ -68,5 +70,58 @@ describe('marina store', () => {
     store.applyProgress({ phase: 'download', label: 'redis.tar.gz', received: 5, total: 10, percent: 50, speed: 1 });
 
     expect(store.progress['redis.tar.gz'].percent).toBe(50);
+  });
+
+  it('test_desktop_install_03_two_engines_download_at_once_and_progress_follows_the_task_id', async () => {
+    const resolvers: Array<() => void> = [];
+    const bridge = mockBridge(() => new Promise<Record<string, unknown>>((resolve) => {
+      resolvers.push(() => resolve({}));
+    }));
+    window.marinaDesktop = bridge as unknown as DesktopApi;
+    const store = useMarinaStore();
+
+    const mysql = store.startInstall({ ref: 'mysql@8.4.11' });
+    const redis = store.startInstall({ ref: 'redis@7.4.1' });
+    expect(store.runningTasks.map((task) => task.ref)).toEqual(['redis@7.4.1', 'mysql@8.4.11']);
+    expect(bridge.install).toHaveBeenCalledTimes(2);
+
+    const ids = bridge.install.mock.calls.map((call) => call[0].taskId);
+    store.applyProgress({
+      phase: 'download', label: 'mysql.tar.gz', received: 40, total: 100, percent: 40, speed: 2, taskId: ids[0],
+    });
+    store.applyProgress({
+      phase: 'download', label: 'redis.tar.gz', received: 90, total: 100, percent: 90, speed: 3, taskId: ids[1],
+    });
+
+    const byRef = Object.fromEntries(store.tasks.map((task) => [task.ref, task]));
+    expect(byRef['mysql@8.4.11'].percent).toBe(40);
+    expect(byRef['redis@7.4.1'].percent).toBe(90);
+    expect(store.progress).toEqual({});
+
+    resolvers.forEach((resolve) => resolve());
+    await Promise.all([mysql, redis]);
+    expect(store.runningTasks).toEqual([]);
+    expect(store.tasks.every((task) => task.status === 'done')).toBe(true);
+  });
+
+  it('test_desktop_install_04_same_engine_cannot_start_twice', async () => {
+    let finish: (() => void) | undefined;
+    const bridge = mockBridge(() => new Promise<Record<string, unknown>>((resolve) => {
+      finish = () => resolve({});
+    }));
+    window.marinaDesktop = bridge as unknown as DesktopApi;
+    const store = useMarinaStore();
+
+    const first = store.startInstall({ ref: 'mysql@8.4.11' });
+    const second = await store.startInstall({ ref: 'mysql@8.4.12' });
+
+    expect(second).toBe(false);
+    expect(bridge.install).toHaveBeenCalledOnce();
+    expect(store.engineBusy('mysql')).toBe(true);
+    expect(store.engineBusy('redis')).toBe(false);
+
+    finish?.();
+    await first;
+    expect(store.engineBusy('mysql')).toBe(false);
   });
 });

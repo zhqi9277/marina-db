@@ -43,6 +43,7 @@ export interface ProgressEvent {
   total: number;
   percent: number;
   speed: number;
+  taskId?: string;
 }
 
 export interface ConnectionAccount {
@@ -168,6 +169,7 @@ export interface InstallPayload {
   file?: string;
   force?: boolean;
   use?: boolean;
+  taskId?: string;
 }
 
 export type SystemLogLevel = 'debug' | 'info' | 'success' | 'warn' | 'error';

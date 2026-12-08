@@ -163,7 +163,7 @@ export const i18n = createI18n({
         cliPathCopied: '已复制',
         cliPathAdded: '已加入用户 PATH，打开新终端后生效。',
       },
-      install: { title: '安装引擎', ref: '引用', engine: '数据库', version: '版本', latest: '最新版本', port: '端口', file: '本地包', useFile: '使用本地安装包', pickFile: '选择文件', force: '强制重装', use: '安装后切换 active', preparing: '准备中…', progress: '安装进度', success: '安装完成', elapsed: '已用时' },
+      install: { title: '安装引擎', ref: '引用', engine: '数据库', version: '版本', latest: '最新版本', port: '端口', file: '本地包', useFile: '使用本地安装包', pickFile: '选择文件', force: '强制重装', use: '安装后切换 active', preparing: '准备中…', progress: '安装进度', success: '安装完成：{ref}', elapsed: '已用时' },
       progress: {
         start: '准备下载',
         download: '下载中',
@@ -174,7 +174,15 @@ export const i18n = createI18n({
         startup: '首次启动检查',
         finish: '安装完成',
       },
-      task: { title: '任务', idle: '无进行中任务' },
+      task: {
+        title: '下载任务',
+        idle: '无进行中任务',
+        view: '查看列表',
+        clear: '清除已完成',
+        started: '已加入下载列表：{ref}',
+        busy: '该数据库正在安装，等当前任务结束后再试。',
+        status: { running: '进行中', done: '已完成', error: '失败' },
+      },
     },
     en: {
       app: 'Marina Desktop',
@@ -302,7 +310,7 @@ export const i18n = createI18n({
         cliPathCopied: 'Copied',
         cliPathAdded: 'Added to the user PATH. Open a new terminal to use it.',
       },
-      install: { title: 'Install engine', ref: 'Ref', engine: 'Database', version: 'Version', latest: 'Latest', port: 'Port', file: 'Local package', useFile: 'Install from a local package', pickFile: 'Choose file', force: 'Force reinstall', use: 'Make active', preparing: 'Preparing…', progress: 'Install progress', success: 'Install complete', elapsed: 'Elapsed' },
+      install: { title: 'Install engine', ref: 'Ref', engine: 'Database', version: 'Version', latest: 'Latest', port: 'Port', file: 'Local package', useFile: 'Install from a local package', pickFile: 'Choose file', force: 'Force reinstall', use: 'Make active', preparing: 'Preparing…', progress: 'Install progress', success: 'Installed {ref}', elapsed: 'Elapsed' },
       progress: {
         start: 'Preparing download',
         download: 'Downloading',
@@ -313,7 +321,15 @@ export const i18n = createI18n({
         startup: 'First-run startup check',
         finish: 'Install complete',
       },
-      task: { title: 'Tasks', idle: 'No active task' },
+      task: {
+        title: 'Downloads',
+        idle: 'No active task',
+        view: 'View list',
+        clear: 'Clear finished',
+        started: 'Queued {ref}',
+        busy: 'This database is installing; try again when the task finishes.',
+        status: { running: 'Running', done: 'Done', error: 'Failed' },
+      },
     },
   },
 });
