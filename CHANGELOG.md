@@ -3,6 +3,16 @@
 Notable changes to the Marina CLI and core, published as `@zhqi9277/marina-db`.
 The desktop app keeps its own log in [`desktop/CHANGELOG.md`](desktop/CHANGELOG.md).
 
+## [Unreleased]
+
+### Added
+
+- 安装流程支持取消：`install()` 接受 `signal`，在下载与解压之间的阶段检查点生效；下载中断时保留 `.part` 文件，下次安装可续传，解压后取消会回滚未完成的版本目录（供桌面版「取消下载」使用）。
+
+### Fixed
+
+- Windows 启动数据库时不再弹出服务进程的控制台窗口，服务在隐藏窗口中运行。
+
 ## [0.4.0] - 2026-12-06
 
 ### Changed
