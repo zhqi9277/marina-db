@@ -13,6 +13,7 @@ import Settings from './components/Settings.vue';
 import About from './components/About.vue';
 import SystemLog from './components/SystemLog.vue';
 import TasksDrawer from './components/TasksDrawer.vue';
+import RunningDrawer from './components/RunningDrawer.vue';
 
 type Page = 'dashboard' | 'engines' | 'doctor' | 'systemlog' | 'settings' | 'about';
 
@@ -21,6 +22,7 @@ const store = useMarinaStore();
 const current = ref<Page>('dashboard');
 const detailOpen = ref(false);
 const logsOpen = ref(false);
+const runningOpen = ref(false);
 const windowApi = typeof window === 'undefined' ? undefined : window.marinaWindow;
 const customControls = computed(() => Boolean(windowApi && windowApi.platform !== 'darwin'));
 let unsubscribe: (() => void) | undefined;
@@ -100,7 +102,9 @@ onUnmounted(() => {
 
       <el-container>
         <el-header class="marina-header">
-          <el-tag type="success" effect="dark">{{ store.runningCount }} {{ t('common.running') }}</el-tag>
+          <el-button link :title="t('running.title')" @click="runningOpen = true">
+            <el-tag type="success" effect="dark">{{ store.runningCount }} {{ t('common.running') }}</el-tag>
+          </el-button>
           <el-button type="primary" @click="store.openInstall('')">{{ t('common.install') }}</el-button>
         </el-header>
 
@@ -138,6 +142,7 @@ onUnmounted(() => {
 
     <InstallDrawer v-model="installOpen" :initial-ref="store.installTarget" />
     <TasksDrawer v-model="tasksOpen" />
+    <RunningDrawer v-model="runningOpen" @open-detail="detailOpen = true" @open-logs="logsOpen = true" />
     <el-drawer v-model="detailOpen" :title="t('nav.detail')" size="520px">
       <Detail @open-logs="openLogsFromDetail" />
     </el-drawer>

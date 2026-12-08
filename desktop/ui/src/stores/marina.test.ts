@@ -29,6 +29,7 @@ function mockBridge(installImpl: (payload: InstallRequest) => Promise<Record<str
     autostartEnable: vi.fn(async () => ({})),
     autostartDisable: vi.fn(async () => ({})),
     doctor: vi.fn(async () => []),
+    cancelInstall: vi.fn(async () => ({ cancelled: true })),
     onProgress: vi.fn(() => () => {}),
   };
 }
@@ -123,5 +124,31 @@ describe('marina store', () => {
     finish?.();
     await first;
     expect(store.engineBusy('mysql')).toBe(false);
+  });
+
+  it('test_desktop_install_05_cancel_and_retry_keep_one_task_per_attempt', async () => {
+    let fail: ((error: Error) => void) | undefined;
+    const bridge = mockBridge(() => new Promise<Record<string, unknown>>((_resolve, reject) => {
+      fail = reject;
+    }));
+    window.marinaDesktop = bridge as unknown as DesktopApi;
+    const store = useMarinaStore();
+
+    const started = store.startInstall({ ref: 'mysql@8.4.11' });
+    expect(store.engineBusy('mysql')).toBe(true);
+
+    await store.cancelTask('install-1');
+    expect(bridge.cancelInstall).toHaveBeenCalledWith({ taskId: 'install-1' });
+    expect(store.tasks[0].status).toBe('cancelled');
+    expect(store.engineBusy('mysql')).toBe(false);
+
+    fail?.(Object.assign(new Error('install cancelled'), { code: 'CANCELLED' }));
+    await started;
+    expect(store.tasks[0].status).toBe('cancelled');
+
+    store.retryTask('install-1');
+    expect(store.tasks.map((task) => task.ref)).toEqual(['mysql@8.4.11']);
+    expect(store.tasks[0].status).toBe('running');
+    expect(store.tasks[0].id).toBe('install-2');
   });
 });

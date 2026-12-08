@@ -191,6 +191,7 @@ export interface DesktopApi {
   engines: () => Promise<{ engines: EngineRow[] }>;
   versions: (keys?: string[]) => Promise<{ engines: VersionIndex[] }>;
   install: (payload: InstallPayload) => Promise<Record<string, unknown>>;
+  cancelInstall: (payload: { taskId: string }) => Promise<{ cancelled: boolean }>;
   use: (payload: { ref: string; restart?: boolean }) => Promise<Record<string, unknown>>;
   remove: (payload: { ref: string; purge?: boolean }) => Promise<Record<string, unknown>>;
   start: (ref: string) => Promise<Record<string, unknown>>;

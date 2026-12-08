@@ -145,6 +145,12 @@ body {
 
 .marina-task-line { margin: 6px 0 0; }
 
+.marina-task-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .marina-task-error {
   color: var(--el-color-danger);
   margin: 6px 0 0;

@@ -10,6 +10,7 @@ const store = useMarinaStore();
 
 function phaseText(task: InstallTask) {
   if (task.status === 'error') return t('task.status.error');
+  if (task.status === 'cancelled') return t('task.status.cancelled');
   if (task.status === 'done') return t('progress.finish');
   const key = progressPhaseKey(task.phase);
   return key ? t(key) : task.phase;
@@ -17,7 +18,12 @@ function phaseText(task: InstallTask) {
 
 function tagType(task: InstallTask) {
   if (task.status === 'error') return 'danger';
+  if (task.status === 'cancelled') return 'info';
   return task.status === 'done' ? 'success' : 'warning';
+}
+
+function speedText(task: InstallTask) {
+  return task.speed > 0 ? `${task.speed.toFixed(1)} MB/s` : '';
 }
 </script>
 
@@ -36,11 +42,28 @@ function tagType(task: InstallTask) {
         :show-text="false"
         :stroke-width="6"
       />
-      <p class="marina-task-line muted">
+      <div class="marina-task-line muted">
         <span v-if="task.total">{{ task.percent }}% · {{ task.received }} / {{ task.total }}</span>
         <span v-else-if="task.status === 'running'">{{ t('install.preparing') }}</span>
-      </p>
+        <span v-if="speedText(task)">{{ speedText(task) }}</span>
+      </div>
       <p v-if="task.error" class="marina-task-error">{{ task.error }}</p>
+      <div class="marina-task-actions">
+        <el-button
+          v-if="task.status === 'running'"
+          size="small"
+          @click="store.cancelTask(task.id)"
+        >
+          {{ t('task.cancel') }}
+        </el-button>
+        <el-button
+          v-if="task.status === 'error' || task.status === 'cancelled'"
+          size="small"
+          @click="store.retryTask(task.id)"
+        >
+          {{ t('task.retry') }}
+        </el-button>
+      </div>
     </div>
     <template #footer>
       <el-button :disabled="!store.tasks.length" @click="store.clearFinishedTasks()">

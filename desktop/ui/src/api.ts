@@ -9,6 +9,7 @@ export const api = {
   engines: () => bridge().engines(),
   versions: (keys?: string[]) => bridge().versions(keys),
   install: (payload: Parameters<DesktopApi['install']>[0]) => bridge().install(payload),
+  cancelInstall: (payload: Parameters<DesktopApi['cancelInstall']>[0]) => bridge().cancelInstall(payload),
   use: (payload: Parameters<DesktopApi['use']>[0]) => bridge().use(payload),
   remove: (payload: Parameters<DesktopApi['remove']>[0]) => bridge().remove(payload),
   start: (ref: string) => bridge().start(ref),

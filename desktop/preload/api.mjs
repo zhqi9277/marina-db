@@ -6,6 +6,7 @@ export function exposeDesktopApi(contextBridge, ipcRenderer) {
     engines: () => invoke('engines.list'),
     versions: (keys) => invoke('versions.list', { keys }),
     install: (payload) => invoke('install', payload),
+    cancelInstall: (payload) => invoke('install.cancel', payload),
     use: (payload) => invoke('use', payload),
     remove: (payload) => invoke('remove', payload),
     start: (ref) => invoke('instance.start', { ref }),

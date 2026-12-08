@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 import {
   dirs, ensureDirs, engineDir, versionDir, cacheDir, mkdirp,
 } from '../core/paths.js';
-import { downloadFile, sha256File } from './download.js';
+import { downloadFile, sha256File, cancelledError } from './download.js';
 import { extractTar, discoverRoot, listDirs } from './archive.js';
 import {
   parseRef, installedVersions, pickVersion, buildCtx,
@@ -61,7 +61,7 @@ export async function resolveTarget(ref, { file = null, version = null } = {}) {
   return { ...entry, engine, channel: 'catalog' };
 }
 
-export async function fetchPackage(target, { onProgress } = {}) {
+export async function fetchPackage(target, { onProgress, signal } = {}) {
   if (target.file) {
     mkdirp(cacheDir(target.engine.key, target.version));
     const dest = path.join(cacheDir(target.engine.key, target.version), path.basename(target.file));
@@ -80,7 +80,7 @@ export async function fetchPackage(target, { onProgress } = {}) {
     throw new Error('invalid artifact file name: ' + name);
   }
   const dest = path.join(cacheDir(target.engine.key, target.version), name);
-  await downloadFile(url, dest, { sha256: target.sha256, size: target.size, label: name, onProgress });
+  await downloadFile(url, dest, { sha256: target.sha256, size: target.size, label: name, onProgress, signal });
   return { tarball: dest, sha256: target.sha256 };
 }
 
@@ -134,10 +134,16 @@ export async function materializePayload(target, engine, { force = false } = {})
 export async function install(ref, opts = {}) {
   // validate before resolving the target (and before any network / extraction)
   const port = opts.port == null ? null : state.validatePort(opts.port);
+  throwIfAborted(opts.signal);
   ensureDirs();
   const target = await resolveTarget(ref, opts);
   const { engine, major } = target;
   return withInstanceLock({ key: engine.key, major }, () => installTarget(target, opts, port));
+}
+
+/** Cancellation only lands between stages: a running extraction is not killed. */
+function throwIfAborted(signal) {
+  if (signal?.aborted) throw cancelledError();
 }
 
 async function installTarget(target, opts, port) {
@@ -169,7 +175,8 @@ async function installTarget(target, opts, port) {
     speed: 0,
   });
 
-  const { tarball, sha256 } = await fetchPackage(target, { onProgress: opts.onProgress });
+  const { tarball, sha256 } = await fetchPackage(target, { onProgress: opts.onProgress, signal: opts.signal });
+  throwIfAborted(opts.signal);
   const pending = pendingInstallFile(engine, major, version);
   const interrupted = fs.existsSync(pending);
   const wasInstalled = isInstalled(engine, major, version);
@@ -180,8 +187,10 @@ async function installTarget(target, opts, port) {
   let ctx;
   try {
     if (wasInstalled && opts.force) fs.renameSync(destination, backup);
+    throwIfAborted(opts.signal);
     report('extract');
     await materializePayload({ ...target, tarball }, engine, { force: opts.force || interrupted });
+    throwIfAborted(opts.signal);
     ctx = buildCtx(engine, { major, version, port });
     if (!ctx.root) throw new Error(`payload for ${engine.label} ${version} is incomplete`);
 
@@ -195,6 +204,7 @@ async function installTarget(target, opts, port) {
         ok(`datadir initialized: ${ctx.dataDir}`);
         if (engine.postInit) fs.writeFileSync(bootstrap, '');
       }
+      throwIfAborted(opts.signal);
       report('startup');
       await start(ctx, { quiet: true });
       try {

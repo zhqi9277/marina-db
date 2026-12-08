@@ -131,7 +131,7 @@ describe('Install drawer local package', () => {
     }];
     store.tasks = [{
       id: 'install-0', ref: 'mysql@8.4.11', status: 'running', phase: 'download',
-      percent: 20, received: 2, total: 10, speed: 1, error: '',
+      percent: 20, received: 2, total: 10, speed: 1, error: '', payload: { ref: 'mysql@8.4.11' },
     }];
 
     const wrapper = mount(InstallDrawer, {

@@ -56,6 +56,9 @@ function connectionPayload(ref) {
   };
 }
 
+// one controller per running install, so the renderer can cancel a task
+const installControllers = new Map();
+
 export const COMMANDS = {
   'engines.list': async () => ({
     engines: (await collectEngines()).map(serializeEngine),
@@ -66,16 +69,34 @@ export const COMMANDS = {
     return { engines: await listVersionIndexes(selected) };
   },
 
-  install: async ({ ref, port, force, file, version, use, taskId } = {}, emit) => installer.install(requireRef(ref), {
-    port,
-    force,
-    file,
-    version,
-    use,
-    // the renderer runs several installs at once and tags each request with its
-    // own id, so progress events have to say which task they belong to
-    onProgress: (event) => emit({ type: 'progress', ...event, ...(typeof taskId === 'string' && taskId ? { taskId } : {}) }),
-  }),
+  install: async ({ ref, port, force, file, version, use, taskId } = {}, emit) => {
+    const key = typeof taskId === 'string' && taskId ? taskId : null;
+    const controller = new AbortController();
+    if (key) installControllers.set(key, controller);
+    try {
+      return await installer.install(requireRef(ref), {
+        port,
+        force,
+        file,
+        version,
+        use,
+        signal: controller.signal,
+        // the renderer runs several installs at once and tags each request with
+        // its own id, so progress events have to say which task they belong to
+        onProgress: (event) => emit({ type: 'progress', ...event, ...(key ? { taskId: key } : {}) }),
+      });
+    } finally {
+      if (key) installControllers.delete(key);
+    }
+  },
+
+  // cancellation only takes effect between stages; the current download aborts
+  'install.cancel': async ({ taskId } = {}) => {
+    const controller = installControllers.get(requireString(taskId, 'taskId'));
+    if (!controller) return { cancelled: false };
+    controller.abort();
+    return { cancelled: true };
+  },
 
   use: async ({ ref, restart } = {}) => {
     const result = await installer.use(requireRef(ref), { restart: restart === true, quiet: true });

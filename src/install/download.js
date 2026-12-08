@@ -15,10 +15,16 @@ const DEFAULT_HEADERS = {
   accept: '*/*',
 };
 
+export function cancelledError() {
+  return Object.assign(new Error('install cancelled'), { name: 'AbortError', code: 'CANCELLED' });
+}
+
 function request(url, opts = {}, redirects = 0) {
   return new Promise((resolve, reject) => {
     const lib = url.startsWith('https:') ? https : http;
-    const req = lib.get(url, { headers: { ...DEFAULT_HEADERS, ...(opts.headers || {}) } }, (res) => {
+    // Node cancels the request itself when the signal aborts; destroy() keeps
+    // the error stable across Node versions
+    const req = lib.get(url, { headers: { ...DEFAULT_HEADERS, ...(opts.headers || {}) }, signal: opts.signal }, (res) => {
       const { statusCode, headers } = res;
       if ([301, 302, 303, 307, 308].includes(statusCode) && headers.location) {
         res.resume();
@@ -79,8 +85,10 @@ export async function sha256File(file) {
  * Download `url` to `dest`, verifying sha256 (when provided).
  * Resumes a previous `.part` file when the server supports ranges.
  */
-export async function downloadFile(url, dest, { sha256, size, label = path.basename(dest), retries = 2, onProgress } = {}) {
+export async function downloadFile(url, dest, { sha256, size, label = path.basename(dest), retries = 2, onProgress, signal } = {}) {
   fs.mkdirSync(path.dirname(dest), { recursive: true });
+
+  if (signal?.aborted) throw cancelledError();
 
   const emitProgress = (phase, received, total = 0, speed = 0) => {
     if (!onProgress) return;
@@ -114,7 +122,7 @@ export async function downloadFile(url, dest, { sha256, size, label = path.basen
         start = 0;
       }
       const headers = start > 0 ? { Range: `bytes=${start}-` } : {};
-      const res = await request(url, { headers });
+      const res = await request(url, { headers, signal });
       const range = /^bytes (\d+)-\d+\/(\d+|\*)$/.exec(res.headers['content-range'] || '');
       const resumed = res.statusCode === 206 && start > 0 && Number(range?.[1]) === start;
       if (res.statusCode === 206 && !(resumed || (start === 0 && range?.[1] === '0'))) {
@@ -163,6 +171,9 @@ export async function downloadFile(url, dest, { sha256, size, label = path.basen
       emitProgress('done', received, totalBytes, speed());
       return dest;
     } catch (e) {
+      // an aborted request must not be retried, and the .part file stays for a
+      // later resume
+      if (signal?.aborted) throw cancelledError();
       lastErr = e;
       if (e.statusCode === 416) fs.rmSync(part, { force: true });
       if (attempt < retries) warn(`${label}: ${e.message} — retrying (${attempt + 2}/${retries + 1})`);

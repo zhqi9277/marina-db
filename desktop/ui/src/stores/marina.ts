@@ -6,16 +6,19 @@ import type {
   ConnectionInfo, DoctorRow, EngineRow, InstallPayload, ProgressEvent, SystemLogEntry, VersionIndex,
 } from '../types';
 
+export type InstallTaskStatus = 'running' | 'done' | 'error' | 'cancelled';
+
 export interface InstallTask {
   id: string;
   ref: string;
-  status: 'running' | 'done' | 'error';
+  status: InstallTaskStatus;
   phase: string;
   percent: number;
   received: number;
   total: number;
   speed: number;
   error: string;
+  payload: InstallPayload;
 }
 
 export const useMarinaStore = defineStore('marina', () => {
@@ -101,6 +104,7 @@ export const useMarinaStore = defineStore('marina', () => {
       total: 0,
       speed: 0,
       error: '',
+      payload,
     };
     tasks.value = [task, ...tasks.value].slice(0, 20);
     error.value = '';
@@ -110,9 +114,29 @@ export const useMarinaStore = defineStore('marina', () => {
       await refresh();
       return true;
     } catch (cause) {
+      const current = tasks.value.find((item) => item.id === id);
+      if (current?.status === 'cancelled') return false;
       patchTask(id, { status: 'error', error: cause instanceof Error ? cause.message : String(cause) });
       return false;
     }
+  }
+
+  async function cancelTask(id: string) {
+    const task = tasks.value.find((item) => item.id === id);
+    if (!task || task.status !== 'running') return;
+    try {
+      await api.cancelInstall({ taskId: id });
+    } catch {
+      // the task settles through its install promise either way
+    }
+    patchTask(id, { status: 'cancelled', phase: 'cancelled' });
+  }
+
+  function retryTask(id: string) {
+    const task = tasks.value.find((item) => item.id === id);
+    if (!task || task.status === 'running') return;
+    tasks.value = tasks.value.filter((item) => item.id !== id);
+    return startInstall(task.payload);
   }
 
   function patchTask(id: string, patch: Partial<InstallTask>) {
@@ -251,7 +275,7 @@ export const useMarinaStore = defineStore('marina', () => {
     engines, versionIndexes, loading, error, versionError, selectedRef, logRef, logLines, logs,
     connection, doctor, doctorAt, autostart, progress, tasks, tasksOpen, installTarget,
     runningTasks, runningCount, installedCount, selectedEngine, engineBusy, refresh, refreshVersions,
-    startInstall, lifecycle, changeVersion, remove, loadConnection, loadLogs, runDoctor,
+    startInstall, cancelTask, retryTask, lifecycle, changeVersion, remove, loadConnection, loadLogs, runDoctor,
     refreshAutostart, setAutostart, changePort, changeAccount, applyProgress, clearProgress,
     clearFinishedTasks, openTasks, closeTasks, taskError, select, openInstall, closeInstall, systemLogs,
     appendLog, loadSystemLogs, clearSystemLogs,

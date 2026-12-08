@@ -20,6 +20,7 @@ test('test_m1_01_ac1_command_whitelist_matches_core_surface', () => {
     'engines.list',
     'versions.list',
     'install',
+    'install.cancel',
     'use',
     'remove',
     'instance.start',
@@ -92,8 +93,11 @@ test('test_m1_05_ac5_preload_exposes_only_named_methods', () => {
   assert.equal(api.start('redis'), 'instance.start');
   assert.deepEqual(calls.at(-1), { name: 'instance.start', payload: { ref: 'redis' } });
   assert.equal(api.doctor(), 'doctor.run');
+  assert.equal(api.cancelInstall({ taskId: 'install-1' }), 'install.cancel');
+  assert.deepEqual(calls.at(-1), { name: 'install.cancel', payload: { taskId: 'install-1' } });
   assert.deepEqual(Object.keys(api).sort(), [
-    'appInfo', 'autostartDisable', 'autostartEnable', 'autostartStatus', 'changeAccount', 'changeDataHome',
+    'appInfo', 'autostartDisable', 'autostartEnable', 'autostartStatus', 'cancelInstall',
+    'changeAccount', 'changeDataHome',
     'changePort', 'checkUpdate', 'clearSystemLogs', 'cliInfo', 'connection', 'dataHome', 'doctor',
     'downloadUpdate', 'engines', 'environment', 'install', 'installCli', 'logs', 'onLog', 'onProgress',
     'openDownload', 'openRelease', 'pickFile', 'remove', 'removeCli', 'restart', 'start', 'status', 'stop',
