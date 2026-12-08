@@ -18,8 +18,10 @@ on:
 permissions:
   contents: write
 
+# One publish group: a main push and a tag push for the same version both write
+# to the same Release, and parallel runs can delete an asset without restoring it.
 concurrency:
-  group: desktop-release-${{ github.ref }}
+  group: desktop-release
   cancel-in-progress: false
 
 jobs:
