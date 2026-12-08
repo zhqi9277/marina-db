@@ -17,7 +17,11 @@
   Hosted in China on <a href="https://atomgit.com/zhqi92771/marina">AtomGit</a>
 </p>
 
-Marina manages eight local database engines for development, covering SQL, document and key-value storage, caching, and vector search. It installs prebuilt packages, keeps multiple versions side by side, and gives you a keyboard-driven terminal dashboard for everyday operations.
+Marina manages eight local database engines for development, covering SQL, document and key-value storage, caching, and vector search. It installs prebuilt packages, keeps multiple versions side by side, and gives you a keyboard-driven terminal dashboard for everyday operations. The same jobs are available in the desktop app, which adds a GUI for installing several engines at once, following download progress, and starting or stopping any instance from one window.
+
+<p align="center">
+  <img src="./assets/screenshots/dashboard.png" alt="Marina desktop dashboard" width="880">
+</p>
 
 [Supported databases](#supported-databases) · [Releases](#download-and-releases) · [Quick start](#quick-start) · [Supported platforms](#supported-platforms) · [Command reference](#command-reference) · [Development](#development)
 
@@ -53,6 +57,18 @@ Marina also ships as a desktop app for macOS, Windows and Linux. Download the in
 - **macOS** — `Marina-<version>-mac-arm64.dmg` for Apple Silicon, `Marina-<version>-mac-x64.dmg` for Intel Macs. Open the disk image and drag Marina into Applications.
 - **Windows** — `Marina-<version>-win-x64.exe`. The installer has one page for the program folder and one for the data directory, where the full path is editable and remembered across upgrades; it defaults to `D:\Marina` when a `D:` drive exists, otherwise `%LOCALAPPDATA%\Marina`.
 - **Linux** — `Marina-<version>-linux-x86_64.AppImage`. Make it executable and run it; there is no install step.
+
+### Interface
+
+The desktop app does the same work as the CLI and adds what a terminal is bad at: install several engines at once, watch every download in the task list, cancel or retry a task, and open a running instance from the header without typing a command.
+
+| Databases and versions | Diagnostics |
+| --- | --- |
+| <img src="./assets/screenshots/versions.png" width="430" alt="Versions grouped by series, with install, detail, logs and switch actions"> | <img src="./assets/screenshots/doctor.png" width="430" alt="Environment checks for platform, Node, tar, library dependencies and ports"> |
+| **System log** | **Settings** |
+| <img src="./assets/screenshots/system-log.png" width="430" alt="Unified log of the main process, the CLI worker and the renderer with level filters"> | <img src="./assets/screenshots/settings.png" width="430" alt="Language and theme settings"> |
+| **About** | |
+| <img src="./assets/screenshots/about.png" width="430" alt="Version, data directory, global command status and the bundled changelog"> | |
 
 The app never writes databases inside its own installation folder, so installing a new version cannot delete them. The data directory defaults to `~/Library/Application Support/Marina` on macOS, `~/.local/share/marina` (or `$XDG_DATA_HOME/marina`) on Linux, and `%APPDATA%\Marina` when no installer choice exists on Windows. macOS and Linux ask for it in a setup window on first launch, Windows takes it from the installer page, and builds that kept data in `resources/runtime` are migrated automatically. In **About → Data directory** you can copy the full path or use **Change data directory…** to move it — stop running databases first. Set `MARINA_HOME` to override the choice.
 
@@ -143,6 +159,10 @@ If your installed checkout predates the command, run `git pull --ff-only https:/
 ## Terminal dashboard
 
 Run `marina` in an interactive terminal. Select a database to see its active version, running state, port, and connection details.
+
+<p align="center">
+  <img src="./assets/screenshots/terminal.png" alt="Marina terminal dashboard: installed engines on the left, the selected MySQL instance with state, port, account and paths on the right" width="880">
+</p>
 
 | Key | Action |
 | --- | --- |

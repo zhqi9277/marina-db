@@ -19,6 +19,11 @@ extraResources:
     to: src
   - from: ../assets
     to: assets
+    filter:
+      - '**/*'
+      # README screenshots are not part of the app payload
+      - '!screenshots'
+      - '!screenshots/**'
   - from: ../bin
     to: bin
   # src/core/version.js 从 resources 根目录读取 package.json；内置 CLI 与桌面端共用。

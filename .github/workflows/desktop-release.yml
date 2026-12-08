@@ -12,6 +12,8 @@ on:
     paths:
       - desktop/**
       - assets/**
+      # README screenshots only: no need to rebuild installers for those
+      - '!assets/screenshots/**'
       - .github/workflows/desktop-release.yml
   workflow_dispatch:
 

@@ -24,6 +24,10 @@ Marina 是一个零依赖的本地数据库管理器：**装版本、切版本�
 
 Marina 支持 **8 种引擎**，覆盖关系型数据库、文档数据库、键值存储、缓存和向量数据库。Qdrant 和 Milvus Standalone 也可以通过同一套命令安装和启停。[查看支持的数据库](#支持的数据库)
 
+<p align="center">
+  <img src="assets/screenshots/dashboard.png" alt="Marina 桌面版仪表盘" width="880">
+</p>
+
 ---
 
 ## 目录
@@ -79,6 +83,18 @@ xattr -dr com.apple.quarantine /Applications/Marina.app
 
 「关于软件 → 全局命令」可以安装 `marina` 启动器：它用桌面版内置的 CLI 和同一数据目录（通过 `MARINA_HOME`），终端里也能管理数据库，桌面版不必常驻。macOS/Linux 写到 `~/.local/bin/marina`（或 `~/bin/marina`）并给出需要加入的 `PATH` 行；Windows 写到 `%LOCALAPPDATA%\Marina\bin\marina.cmd` 并追加到用户 `PATH`。
 
+### 界面预览
+
+桌面版把 CLI 的事做成界面，并补上终端不擅长的部分：一次装多个引擎、在下载列表里看进度、取消或重试任务、点顶部「N 运行中」直接打开实例。
+
+| 数据库与版本 | 系统诊断 |
+| --- | --- |
+| <img src="assets/screenshots/versions.png" width="430" alt="按系列分组的版本列表，可安装、查看详情、看日志、切换和卸载"> | <img src="assets/screenshots/doctor.png" width="430" alt="平台、Node、tar、依赖库与端口占用的检查结果"> |
+| **系统日志** | **偏好设置** |
+| <img src="assets/screenshots/system-log.png" width="430" alt="主进程、内置 CLI worker 与渲染层日志，按等级筛选"> | <img src="assets/screenshots/settings.png" width="430" alt="语言与主题设置"> |
+| **关于软件** | |
+| <img src="assets/screenshots/about.png" width="430" alt="版本、数据目录、全局命令状态与随包更新日志"> | |
+
 ---
 
 ## 1. 特性
@@ -91,12 +107,13 @@ xattr -dr com.apple.quarantine /Applications/Marina.app
 - **服务生命周期**：start / stop / restart / status / logs / port / auth，
   支持 `--all`、面板里的全部开启/关闭。
 - **全屏面板**：TTY 下直接 `marina`，左右两栏，键盘驱动；Claude 风格暖橙配色。
+- **桌面版界面**：与 CLI 共用同一套核心，支持同时下载多个引擎、下载列表看进度、取消与重试、顶部运行中实例列表、系统日志与系统诊断。
 - **实例配置**。可在面板修改端口。对于由 Marina 管理凭据的引擎，还可修改账号和密码。MySQL 系会同步服务端凭据。
 - **登录自启**：`a` / `A` 或 `marina autostart`，macOS LaunchAgent、Linux systemd --user、Windows 登录计划任务。
 - **本地隔离**：只监听 `127.0.0.1`，socket、pid、日志、数据全在 `runtime/` 下，删除即清理。
 - **可迁移**：配置不保存绝对路径，移动仓库前先停止服务；搬到新位置后直接启动即可。
 
-Marina **不做**的事：开机自启（只做登录自启，见第 13 节）、远程管理、集群/复制、GUI。
+Marina **不做**的事：开机自启（只做登录自启，见第 13 节）、远程管理、集群/复制。
 
 ---
 
@@ -449,6 +466,10 @@ marina update           # 将 Marina 使用的 checkout 快进到 GitHub main
 ## 8. 全屏面板
 
 TTY 下 `marina` 进入面板；非 TTY 打印帮助，避免 CI 卡住。状态每 2.5 秒刷新。
+
+<p align="center">
+  <img src="assets/screenshots/terminal.png" alt="Marina 全屏面板：左侧是已装引擎与端口，右侧是选中实例的状态、账号与路径" width="880">
+</p>
 
 ### 按键
 
