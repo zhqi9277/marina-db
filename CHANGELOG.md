@@ -3,6 +3,12 @@
 Notable changes to the Marina CLI and core, published as `@zhqi9277/marina-db`.
 The desktop app keeps its own log in [`desktop/CHANGELOG.md`](desktop/CHANGELOG.md).
 
+## [0.4.2] - 2026-12-08
+
+### Fixed
+
+- Windows 启动数据库不再弹出控制台窗口（如 `mysqld.exe` 的黑框）：服务进程不再以 `detached` 启动。Windows 上 `detached` 会映射为 `DETACHED_PROCESS`，使 `CREATE_NO_WINDOW` 失效、隐藏窗口不生效；Windows 本身不会随父进程退出而结束子进程，所以只有 POSIX 需要 `detached`。
+
 ## [0.4.1] - 2026-12-08
 
 ### Added

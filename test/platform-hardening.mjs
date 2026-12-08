@@ -13,6 +13,7 @@ process.env.MARINA_HOME = HOME;
 const registry = await import('../src/core/registry.js');
 const { expandArchiveArgs } = await import('../src/install/archive.js');
 const { renderUnit, systemdEscape, xmlEscape, CLI, NODE } = await import('../src/runtime/autostart.js');
+const { detachServer } = await import('../src/runtime/lifecycle.js');
 const { linkDir, linkFile, IS_WIN } = await import('../src/core/platform.js');
 const { PROJECT_ROOT } = await import('../src/core/paths.js');
 
@@ -34,6 +35,14 @@ function commandOf(args) {
   assert.equal(args.length, index + 2, 'expected exactly one -Command payload');
   return args[index + 1];
 }
+
+test('test_bug_47_windows_servers_never_start_detached', () => {
+  // DETACHED_PROCESS makes Windows ignore CREATE_NO_WINDOW, so a detached
+  // server (mysqld.exe, mongod.exe, ...) gets a visible console window.
+  assert.equal(detachServer('win32'), false);
+  assert.equal(detachServer('darwin'), true);
+  assert.equal(detachServer('linux'), true);
+});
 
 test('installedVersions ignores current and dot-prefixed directories', () => {
   // A Windows linkDir fallback leaves a real `current` directory; staging uses

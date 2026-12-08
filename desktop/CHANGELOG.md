@@ -3,6 +3,12 @@
 安装包发布在 [GitHub Releases](https://github.com/zhqi9277/marina-db/releases)，标签为 `desktop-vX.Y.Z`。
 CLI 与核心的变更记录在仓库根目录的 [`CHANGELOG.md`](../CHANGELOG.md)。
 
+## [0.4.2] - 2026-12-08
+
+### Fixed
+
+- Windows 启动数据库时不再弹出控制台窗口（MySQL 会出现 `mysqld.exe` 的黑框）：0.4.1 的隐藏标志对分离(detached)子进程无效，现在 Windows 上启动服务不再 detach，控制台窗口真正隐藏；macOS 与 Linux 保持原有行为，服务仍能在界面退出后继续运行。
+
 ## [0.4.1] - 2026-12-08
 
 ### Added

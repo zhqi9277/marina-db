@@ -192,6 +192,18 @@ export function portHint(port) {
     : `lsof -nP -iTCP:${port} -sTCP:LISTEN`;
 }
 
+/**
+ * Whether the server process should be detached from this process.
+ *
+ * On Windows `detached` maps to DETACHED_PROCESS, which makes Windows ignore
+ * CREATE_NO_WINDOW — so `windowsHide` stops working and a console window shows
+ * up. Windows keeps children alive after the parent exits on its own, so only
+ * POSIX (setsid) needs the detach.
+ */
+export function detachServer(platform = process.platform) {
+  return platform !== 'win32';
+}
+
 function serverCommand(ctx) {
   if (ctx.engine.startCommand) return ctx.engine.startCommand(ctx);
   const bin = findBin(ctx.root, ctx.engine.serverBin || []);
@@ -259,9 +271,9 @@ async function startService(ctx, { quiet = false, timeoutMs = ctx.engine.startTi
     let child;
     try {
       const stdio = log === null ? 'ignore' : ['ignore', log, log];
-      // `detached` gives Windows a new console window for every server; hide it,
-      // otherwise a black cmd box stays open next to a GUI or CLI start
-      child = spawn(spec.cmd, spec.args, { cwd, detached: true, stdio, env, windowsHide: true });
+      // never detach on Windows: that flag turns windowsHide off and puts a
+      // black cmd box next to a GUI or CLI start
+      child = spawn(spec.cmd, spec.args, { cwd, detached: detachServer(), stdio, env, windowsHide: true });
     } finally {
       if (log !== null) fs.closeSync(log);
     }
