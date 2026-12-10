@@ -43,13 +43,14 @@ const CONF_NAMES = {
 
 /**
  * Real version directories only. `current` is a link on POSIX but becomes a
- * real directory when linkDir falls back to cpSync on Windows, and staging
- * dirs are dot-prefixed; neither may be mistaken for an installed version.
+ * real directory when linkDir falls back to cpSync on Windows, staging dirs are
+ * dot-prefixed, and every engine version starts with a digit — so an engine's
+ * own `plugins` folder (0.5.0 created it here) is never read as a version.
  */
 function versionDirs(dir) {
   try {
     return fs.readdirSync(dir, { withFileTypes: true })
-      .filter((e) => e.isDirectory() && e.name !== 'current' && !e.name.startsWith('.'))
+      .filter((e) => e.isDirectory() && e.name !== 'current' && !e.name.startsWith('.') && /^\d/.test(e.name))
       .map((e) => e.name);
   } catch {
     return [];

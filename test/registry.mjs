@@ -19,6 +19,9 @@ fs.mkdirSync(versionPath('mysql', '8.4', '8.4.9'), { recursive: true });
 fs.mkdirSync(versionPath('mysql', '8.4', '8.4.11'), { recursive: true });
 // a stray file inside the majors tree must not be mistaken for a version
 fs.writeFileSync(path.join(HOME, 'engines', 'mysql', '8.4', 'README.md'), 'not a version');
+// nor may a folder an engine writes next to its versions (see the neo4j test)
+fs.mkdirSync(versionPath('neo4j', '2025', '2025.05.1'), { recursive: true });
+fs.mkdirSync(versionPath('neo4j', '2025', 'plugins'), { recursive: true });
 
 after(() => fs.rmSync(HOME, { recursive: true, force: true }));
 
@@ -52,6 +55,12 @@ test('installedVersions lists directories only and sorts numerically', () => {
   assert.equal(rows[2].dir, versionPath('mysql', '8.4', '8.4.11'));
 
   assert.deepEqual(registry.installedVersions(engines.redis), []);
+});
+
+test('an engine folder that is not a version is not listed as one', () => {
+  // regression: 0.5.0 created engines/neo4j/2025/plugins, which the desktop
+  // listed as a "plugins" version and then failed to start with payload missing
+  assert.deepEqual(registry.installedVersions(engines.neo4j).map((r) => r.version), ['2025.05.1']);
 });
 
 test('isInstalled checks the version directory', () => {

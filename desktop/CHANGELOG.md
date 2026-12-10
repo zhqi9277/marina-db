@@ -3,6 +3,12 @@
 安装包发布在 [GitHub Releases](https://github.com/zhqi9277/marina-db/releases)，标签为 `desktop-vX.Y.Z`。
 CLI 与核心的变更记录在仓库根目录的 [`CHANGELOG.md`](../CHANGELOG.md)。
 
+## [0.5.1] - 2026-12-10
+
+### Fixed
+
+- 安装 Neo4j 后数据库列表多出一行 `Neo4j plugins`，点「启动」报 `package payload for neo4j@plugins is missing`：Neo4j 的插件目录被建在了引擎版本目录里，被当成了一个版本。插件目录移出该层，已存在的幽灵行会自动消失。
+
 ## [0.5.0] - 2026-12-10
 
 ### Added

@@ -3,6 +3,12 @@
 Notable changes to the Marina CLI and core, published as `@zhqi9277/marina-db`.
 The desktop app keeps its own log in [`desktop/CHANGELOG.md`](desktop/CHANGELOG.md).
 
+## [0.5.1] - 2026-12-10
+
+### Fixed
+
+- Neo4j 的插件目录不再建在 `engines/<major>/` 下面。该层会被版本扫描当成已安装版本，界面上凭空出现一条 `Neo4j plugins`，点启动报 `package payload for neo4j@plugins is missing (reinstall)`。插件目录改到 `etc/<major>/plugins`，版本扫描同时只接受数字开头的目录，旧安装里那条幽灵记录会直接消失。
+
 ## [0.5.0] - 2026-12-10
 
 ### Added

@@ -17,6 +17,15 @@ function authReady(ctx) {
   return fs.existsSync(path.join(ctx.dataDir, 'dbms', 'auth.ini'));
 }
 
+/**
+ * Plugins live beside the generated config, never under `engines/<key>/<major>`:
+ * that directory is scanned for installed versions, so a `plugins` folder there
+ * shows up as a version of its own.
+ */
+function pluginsDir(ctx) {
+  return path.join(ctx.etcDir, 'plugins');
+}
+
 export default {
   ...localHttpService('neo4j', 'Neo4j', '2025', 7474, 'graph'),
   configName: 'neo4j.conf',
@@ -38,7 +47,7 @@ export default {
       `server.directories.data=${ctx.dataDir}`,
       `server.directories.logs=${ctx.logDir}`,
       `server.directories.import=${path.join(ctx.dataDir, 'import')}`,
-      `server.directories.plugins=${path.join(ctx.majorDir, 'plugins')}`,
+      `server.directories.plugins=${pluginsDir(ctx)}`,
       'server.memory.heap.initial_size=512m',
       'server.memory.heap.max_size=1g',
       '',
@@ -49,7 +58,10 @@ export default {
     mkdirp(ctx.dataDir);
     mkdirp(ctx.logDir);
     mkdirp(path.join(ctx.dataDir, 'import'));
-    mkdirp(path.join(ctx.majorDir, 'plugins'));
+    mkdirp(pluginsDir(ctx));
+    // 0.5.0 created the folder inside the version tree; drop the empty leftover.
+    const legacy = path.join(ctx.majorDir, 'plugins');
+    if (fs.existsSync(legacy) && fs.readdirSync(legacy).length === 0) fs.rmSync(legacy, { recursive: true });
     if (authReady(ctx)) return { skipped: true };
     // Neo4j refuses to start without a password file and would otherwise flip
     // into "must change password on first login", which marina cannot manage.
