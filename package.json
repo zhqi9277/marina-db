@@ -1,6 +1,6 @@
 {
   "name": "@zhqi9277/marina-db",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "homepage": "https://github.com/zhqi9277/marina-db",
   "repository": {
     "type": "git",
@@ -23,6 +23,10 @@
     "desktop:ui:test": "pnpm --dir desktop/ui test",
     "desktop:shell:install": "pnpm --dir desktop install",
     "desktop:shell:start": "pnpm --dir desktop start",
+    "docs:install": "npm --prefix vitepress install",
+    "docs:dev": "npm --prefix vitepress run dev",
+    "docs:build": "npm --prefix vitepress run build",
+    "docs:preview": "npm --prefix vitepress run preview",
     "smoke:e2e": "node test/e2e/smoke.mjs"
   },
   "keywords": [

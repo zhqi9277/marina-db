@@ -1,5 +1,6 @@
 // marina CLI: argument parsing, commands, rendering.
 import fs from 'node:fs';
+import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { dirs } from './core/paths.js';
 import { engineList, getEngine, installedVersions, activeCtx, instanceContexts, resolveRef, pickVersion } from './core/registry.js';
@@ -8,7 +9,8 @@ import { status, start, stop, restart, stateBadge } from './runtime/lifecycle.js
 import { install, remove, use } from './install/installer.js';
 import { listVersions, listVersionIndexes } from './install/versions.js';
 import { installShims, resolveBin, shellenv } from './runtime/shims.js';
-import { readProject } from './core/project.js';
+import { readProject, projectServices, detectProject, writeProject, PROJECT_FILE } from './core/project.js';
+import { projectTargets, runInitSql } from './runtime/project-up.js';
 import { changePort, changeAccount } from './runtime/settings.js';
 import * as autostart from './runtime/autostart.js';
 import { findBin } from './install/archive.js';
@@ -22,6 +24,9 @@ import {
   out, info, ok, warn, fail, hint, table, jsonOut, color, isInteractive, select, ask, isQuiet, setQuiet,
 } from './ui/console.js';
 import { detectJava } from './host/java.js';
+import { connectionUrls, dotenvLine } from './core/connection-urls.js';
+import { backup, restore } from './runtime/backup.js';
+import { completionScript, COMPLETION_SHELLS } from './core/completion.js';
 
 const HELP = `marina — multi-engine database manager (version switch + service lifecycle)
 
@@ -43,10 +48,12 @@ INSTALL / SWITCH
   marina use mysql@8.4            switch active version
   marina use                      apply pins from ./.marinarc
   marina current                  show active versions (+ project pins)
+  marina init [dir] [--engine db] [--force]  create .marinarc from project files
   marina ls                       installed versions and their state
 
 SERVICE
   marina start|stop|restart <db[@ver]>...   one or more refs (aliases: up / down)
+  marina up                        start services declared in .marinarc
   marina up --all                  every installed database
   marina status [db[@ver]]...     state, port, pid (one or more)
   marina logs <db[@ver]> [--lines 60]
@@ -54,6 +61,9 @@ SERVICE
   marina port <db[@ver]> [N]      read/change the port (rewrites config, restarts)
   marina autostart [db...]        start at login (--all / --off)
   marina auth <db[@ver]> [u] [p]  show/store the connection account + password
+  marina env [--format table|dotenv|json]  connection URLs for active instances
+  marina backup <db[@ver]> [file]     dump an instance to a backup file
+  marina restore <db[@ver]> <file>    restore a backup through the engine client
 
 TOOLS
   marina update                       sync the CLI checkout to GitHub main
@@ -66,6 +76,7 @@ TOOLS
   marina which mysql                          resolve a client binary
   marina shims                                install shims into the runtime dir
   marina shellenv                             eval "$(marina shellenv)"
+  marina completion bash|zsh|fish             print a shell completion script
   marina rm <db[@ver]> [--purge]
   marina doctor
   marina            (no args, TTY) full-screen dashboard
@@ -76,6 +87,7 @@ FLAGS
   --use / --no-use  switch active after install
   --major 8.0  --installed             filter the remote version list
   --port N --file path --version v --lines N --limit N
+  --format table|dotenv|json           output format for marina env
   --java jre|jdk|/path/to/java-home     JVM for engines that need one (Neo4j)
   --offline                            skip the npm registry when checking updates
 
@@ -88,7 +100,7 @@ HOMEPAGE
   https://github.com/zhqi9277/marina-db
 `;
 
-const VALUE_FLAGS = new Set(['port', 'file', 'version', 'lines', 'bin', 'major', 'user', 'password', 'limit', 'java']);
+const VALUE_FLAGS = new Set(['port', 'file', 'version', 'lines', 'bin', 'major', 'user', 'password', 'limit', 'java', 'format', 'engine']);
 
 function splitArgv(argv) {
   const idx = argv.indexOf('--');
@@ -295,15 +307,15 @@ async function cmdUse(flags, args) {
     const project = readProject();
     if (!project) throw new Error('no .marinarc found here — marina use mysql@8.4');
     const applied = [];
-    for (const [key, ver] of Object.entries(project.pins)) {
-      const engine = getEngine(key);
-      const pick = pickVersion(engine, String(ver));
+    for (const service of projectServices(project)) {
+      const engine = getEngine(service.key);
+      const pick = pickVersion(engine, service.version);
       if (!pick) {
-        warn(`${key}@${ver} from ${project.file} is not installed — skipped`);
+        warn(`${service.key}@${service.version || 'active'} from ${project.file} is not installed — skipped`);
         continue;
       }
-      await use(`${key}@${pick.version}`, { restart: false, quiet: true });
-      applied.push(`${key} -> ${pick.version}`);
+      await use(`${service.key}@${pick.version}`, { restart: false, quiet: true });
+      applied.push(`${service.key} -> ${pick.version}`);
     }
     if (flags.json) return jsonOut({ file: project.file, applied });
     applied.forEach((a) => ok(a));
@@ -320,24 +332,47 @@ async function cmdUse(flags, args) {
 
 async function cmdCurrent(flags) {
   const project = readProject();
+  const services = projectServices(project);
   const rows = engineList.map((e) => {
     const active = state.getActive(e.key);
-    const pin = project?.pins?.[e.key] ? String(project.pins[e.key]) : null;
+    const pin = services.find((service) => service.key === e.key)?.version || null;
     return [e.label, active || color.gray('—'), pin || '', String(e.defaultPort)];
   });
   if (flags.json) {
     return jsonOut({
       home: dirs.root,
       active: state.load().active,
-      project: project ? { file: project.file, pins: project.pins } : null,
+      project: project ? { file: project.file, pins: project.pins, services } : null,
     });
   }
   out(table(['DATABASE', 'ACTIVE', 'PROJECT PIN', 'DEFAULT PORT'], rows));
   if (project) hint(`project: ${project.file}`);
 }
 
+function cmdInit(flags, args) {
+  const dir = path.resolve(args[0] || process.cwd());
+  const file = path.join(dir, PROJECT_FILE);
+  if (fs.existsSync(file) && !flags.force) throw new Error(`${file} exists — use --force`);
+
+  const detected = detectProject(dir);
+  const key = flags.engine ? getEngine(flags.engine).key : detected.engine;
+  const engine = getEngine(key);
+  const version = flags.version || engine.defaultMajor;
+  const service = { version, start: true };
+  if (detected.engine === key && detected.port !== null) service.port = detected.port;
+  if (detected.engine === key) service.init = detected.init;
+  const config = { services: { [key]: service } };
+
+  writeProject(file, config);
+  if (flags.json) return jsonOut({ file, ...config, detected });
+  ok(`wrote ${file}`);
+  hint(`${key}@${version} — ${detected.reason}`);
+}
+
 async function lifecycleMany(flags, action, args) {
   let targets = [];
+  let projectTargetsList = [];
+  const initResults = [];
   if (flags.autostart) {
     targets = state.autostartList()
       .map((id) => {
@@ -355,6 +390,14 @@ async function lifecycleMany(flags, action, args) {
     }
   } else if (flags.all) {
     targets = action === 'stop' ? engineList.flatMap(instanceContexts) : engineList.map(activeCtx).filter(Boolean);
+  } else if (!args.length && action === 'start') {
+    const project = readProject();
+    if (project) {
+      projectTargetsList = await projectTargets(project);
+      targets = projectTargetsList.map((target) => ({ ...target.ctx, exactVersion: true }));
+    } else {
+      targets = [resolveRef(requireRef(args, flags)).ctx];
+    }
   } else {
     // accept one or more refs: marina start mysql redis@7 postgres
     const refs = args.length ? args : [requireRef(args, flags)];
@@ -389,9 +432,19 @@ async function lifecycleMany(flags, action, args) {
     }
   }
 
+  if (projectTargetsList.length && action === 'start' && !failures.length) {
+    for (const target of projectTargetsList) {
+      const applied = await runInitSql(target);
+      for (const entry of applied) initResults.push({ ref: `${target.ctx.key}@${target.ctx.major}`, ...entry });
+    }
+    if (initResults.length && !flags.json) ok(`ran ${initResults.length} init SQL file(s)`);
+  }
+
   if (flags.json) {
     if (failures.length) process.exitCode = 1;
-    return jsonOut(failures.length ? { results, failures } : results);
+    if (failures.length) return jsonOut({ results, failures, init: initResults });
+    if (initResults.length) return jsonOut({ results, init: initResults });
+    return jsonOut(results);
   }
   if (results.length) {
     out('');
@@ -557,6 +610,23 @@ async function cmdAuth(flags, args) {
   ]]));
 }
 
+async function cmdBackup(flags, args) {
+  const result = await backup(requireRef(args, flags), args[1] ?? flags.file);
+  if (flags.json) return jsonOut(result);
+  ok(`backup ${result.ref} -> ${result.file}`);
+  hint(`${result.bytes} bytes via ${result.tool}`);
+}
+
+async function cmdRestore(flags, args) {
+  const ref = requireRef(args, flags);
+  const file = args[1];
+  if (!file) throw new Error('usage: marina restore <db[@ver]> <file>');
+  const result = await restore(ref, file);
+  if (flags.json) return jsonOut(result);
+  ok(`restored ${result.ref} from ${result.file}`);
+  hint(`via ${result.tool}`);
+}
+
 async function cmdRm(flags, args) {
   const res = await remove(requireRef(args, flags), { purge: !!flags.purge });
   if (flags.json) return jsonOut({ key: res.engine.key, version: res.pick.version, purged: res.purged });
@@ -687,10 +757,30 @@ function cmdChangelog(flags) {
   out(renderChangelog(entries));
 }
 
+function cmdCompletion(flags, args) {
+  const shell = args[0];
+  if (!shell) throw new Error(`usage: marina completion <${COMPLETION_SHELLS.join('|')}>`);
+  out(completionScript(shell));
+}
+
+function cmdEnv(flags) {
+  const entries = connectionUrls();
+  const format = flags.format ?? (flags.json ? 'json' : 'table');
+  if (!['table', 'dotenv', 'json'].includes(format)) {
+    throw new Error(`--format expects table, dotenv, or json; got "${format}"`);
+  }
+  if (format === 'json') return jsonOut(entries);
+  if (format === 'dotenv') return out(entries.map(dotenvLine).join('\n'));
+  if (!entries.length) return info('nothing installed yet');
+  out(table(['NAME', 'VALUE', 'REF'], entries.map((e) => [e.name, e.value, e.ref])));
+}
+
 async function cmdDoctor(flags) {
   const checks = await runDoctor();
   if (flags.json) return jsonOut(checks);
-  out(table(['CHECK', 'VALUE', ''], checks.map((c) => [c.name, c.value, c.ok ? color.green('ok') : color.red('fail')])));
+  out(table(['CHECK', 'VALUE', 'HINT', 'OK'], checks.map((c) => [
+    c.name, c.value, c.hint || color.gray('—'), c.ok ? color.green('ok') : color.red('fail'),
+  ])));
 }
 async function cmdMenu() {
   if (!isInteractive()) throw new Error('the dashboard needs an interactive terminal — use a command instead (marina --help)');
@@ -735,6 +825,7 @@ async function dispatch(flags, rest, tail) {
     case 'i': return cmdInstall(flags, args);
     case 'use': return cmdUse(flags, args);
     case 'current': return cmdCurrent(flags);
+    case 'init': return cmdInit(flags, args);
     case 'start':
     case 'up': return lifecycleMany(flags, 'start', args);
     case 'stop':
@@ -748,6 +839,8 @@ async function dispatch(flags, rest, tail) {
     case 'autostart':
     case 'boot': return cmdAutostart(flags, args);
     case 'auth': return cmdAuth(flags, args);
+    case 'backup': return cmdBackup(flags, args);
+    case 'restore': return cmdRestore(flags, args);
     case 'rm':
     case 'uninstall':
     case 'remove': return cmdRm(flags, args);
@@ -756,6 +849,8 @@ async function dispatch(flags, rest, tail) {
     case 'shim-exec': return cmdShimExec(args, tail);
     case 'shims': return cmdShims(flags);
     case 'shellenv': return cmdShellenv();
+    case 'completion': return cmdCompletion(flags, args);
+    case 'env': return cmdEnv(flags);
     case 'doctor': return cmdDoctor(flags);
     case 'about': return cmdAbout(flags);
     case 'changelog':

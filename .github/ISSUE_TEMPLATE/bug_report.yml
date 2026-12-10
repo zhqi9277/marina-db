@@ -1,0 +1,67 @@
+name: Bug report
+description: Report a reproducible problem with the CLI, TUI, or desktop app
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please fill in the command output so we can reproduce the problem on the same platform.
+
+  - type: input
+    id: version
+    attributes:
+      label: Marina version
+      description: Output of `marina about` (or the desktop version from About).
+      placeholder: "marina 0.5.1, npm, ~/.marina"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - CLI / core
+        - Terminal dashboard
+        - Desktop app
+        - Engine build or catalog
+        - Documentation
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: OS, architecture, and Node.js
+      placeholder: "macOS 15 arm64, Node 22.12.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the exact command or UI path.
+      placeholder: |
+        1. `marina install redis@7`
+        2. `marina start redis@7`
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Paste the error text and, when relevant, `marina doctor` output.
+      render: shell
+    validations:
+      required: true

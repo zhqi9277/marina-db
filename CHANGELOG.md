@@ -3,6 +3,20 @@
 Notable changes to the Marina CLI and core, published as `@zhqi9277/marina-db`.
 The desktop app keeps its own log in [`desktop/CHANGELOG.md`](desktop/CHANGELOG.md).
 
+## [0.6.0] - 2026-12-10
+
+### Added
+
+- `marina env` 输出当前已装实例的 `MYSQL_URL`、`POSTGRES_URL`、`REDIS_URL` 等连接串，并把第一个 SQL/文档引擎同时暴露为 `DATABASE_URL`；`--format dotenv` 生成可直接写入 `.env` 的赋值，`--json` 输出结构化条目。凭据在 URL 中按 RFC 3986 编码。
+- `marina backup <db> [file]` 与 `marina restore <db> <file>`：用引擎包内自带的 `mysqldump`/`mysql`、`pg_dump`/`psql`、`mongodump`/`mongorestore` 导出和恢复；省略文件时备份写到 `<runtime>/backups/`。
+- `marina completion bash|zsh|fish` 输出 Shell 补全脚本，命令、引擎和全局参数由现有元数据生成。
+- 新增 composite action `zhqi9277/marina-db/.github/actions/setup-marina`，可在 GitHub Actions 中安装指定版本或 dist-tag 的 CLI，并通过 `version` 输出读取实际安装版本。
+- 新增 `scripts/install.sh` 一行安装脚本和 `scripts/homebrew-formula.mjs` formula 生成器；支持锁定版本、无 sudo 安装到 `$HOME/.local`，并可从 npm tarball 生成 Homebrew formula。
+- `.marinarc` 新增 `services` 形式，可声明版本、端口、`marina up` 启动开关和启动后执行的 SQL 文件；旧的字符串 pin 格式保持兼容。`marina init` 根据项目文件推荐引擎并生成配置。
+- `marina doctor` 的每个检查项都带 `hint`，失败时给出安装 Node/tar、设置可写目录、重装引擎、换端口或安装 Java 的下一步建议；`--json` 同步输出。
+- README 补充 Gitee 目录镜像的 `MARINA_CATALOG_URL` 配置，并说明归档直链仍指向 GitHub Releases；`CONTRIBUTING.md` 增加新引擎贡献与验收清单。
+- 新增 `vitepress/` 双语文档站源码和根级 `docs:*` 脚本；源码避开被 `.gitignore` 忽略的 `/docs/`。
+
 ## [0.5.1] - 2026-12-10
 
 ### Fixed

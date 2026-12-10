@@ -1,0 +1,23 @@
+name: Setup Marina
+description: Install the Marina CLI from npm and expose it to later workflow steps.
+author: zhqi9277
+
+inputs:
+  version:
+    description: npm dist-tag or exact version, for example latest or 0.5.1
+    required: false
+    default: latest
+
+outputs:
+  version:
+    description: The installed Marina version reported by `marina --version`
+    value: ${{ steps.install.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - id: install
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+      run: node "${{ github.action_path }}/scripts/setup-marina.mjs"

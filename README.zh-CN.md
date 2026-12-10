@@ -9,6 +9,12 @@
 </p>
 
 <p align="center">
+  <a href="https://www.npmjs.com/package/@zhqi9277/marina-db"><img src="https://img.shields.io/npm/v/@zhqi9277/marina-db.svg" alt="npm 版本"></a>
+  <a href="https://github.com/zhqi9277/marina-db/actions/workflows/test.yml"><img src="https://github.com/zhqi9277/marina-db/actions/workflows/test.yml/badge.svg" alt="测试状态"></a>
+  <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="许可证">
+</p>
+
+<p align="center">
   仓库：<a href="https://github.com/zhqi9277/marina-db">github.com/zhqi9277/marina-db</a> ·
   <a href="https://gitee.com/zhqi9277/marina">Gitee</a> ·
   <a href="https://cnb.cool/zhqi9277/marina">CNB</a> ·
@@ -153,6 +159,37 @@ export PATH="$PWD/bin:$PATH"
 
 详见[第 6 节](#6-把-marina-变成命令)。
 
+**一行安装**（macOS / Linux）：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/zhqi9277/marina-db/main/scripts/install.sh | sh
+```
+
+脚本检查 Node.js ≥ 18.17，装到 `$HOME/.local`，不需要 sudo，并在需要时打印 `PATH` 配置。用 `MARINA_VERSION=0.6.0` 可锁定版本。
+
+Homebrew 用户可执行 `brew install zhqi9277/tap/marina`。新版本发布时从 npm tarball 生成 formula：
+
+```bash
+url=$(npm view @zhqi9277/marina-db@0.6.0 dist.tarball)
+sha=$(curl -fsSL "$url" | shasum -a 256 | cut -d' ' -f1)
+node scripts/homebrew-formula.mjs --version 0.6.0 --sha256 "$sha"
+```
+
+### 在 GitHub Actions 中使用
+
+`setup-marina` 从 npm 安装已发布的 CLI，并让后续步骤可以直接调用 `marina`。引擎包在首次使用时下载。
+
+```yaml
+- id: marina
+  uses: zhqi9277/marina-db/.github/actions/setup-marina@v0.6.0
+  with:
+    version: latest        # 或精确版本，例如 0.6.0
+- run: |
+    marina install redis@7
+    marina start redis@7
+    echo "已安装 ${{ steps.marina.outputs.version }}"
+```
+
 ### 2.3 装第一个数据库
 
 ```bash
@@ -257,6 +294,15 @@ runtime/
 执行 `marina remote`、打开版本面板、按 `g` 刷新或解析远程安装目标时，Marina 都会实时请求清单。请求失败时会显示错误。若指定版本缺失，安装命令会列出可用版本。
 
 `MARINA_CATALOG_FILE=/path/manifest.json` 或 `MARINA_CATALOG_URL=https://example.test/manifest.json` 可覆盖默认清单。已有归档可用 `marina install redis@7.4.11 --file /path/to/archive.tar.gz` 直接安装。
+
+国内访问 `raw.githubusercontent.com` 较慢时，可使用 Gitee 上的清单镜像：
+
+```bash
+export MARINA_CATALOG_URL=https://gitee.com/zhqi9277/marina/raw/engine-catalog/manifest.json
+marina remote
+```
+
+该镜像只加速清单读取，清单里的归档直链仍指向 GitHub Releases。完全离线时请提前下载校验过的归档，再用 `--file` 安装。自建镜像时保持文件名、大小和 SHA-256 与正式清单一致，并把 `MARINA_CATALOG_URL` 或 `MARINA_CATALOG_FILE` 指向自己的清单。
 
 ---
 
@@ -422,7 +468,7 @@ marina update           # 将 Marina 使用的 checkout 快进到 GitHub main
 | `marina status [db...]` | 一个或多个；`--json` 含 `auth` |
 | `marina logs <db> --lines 200` | 日志尾部 |
 | `marina config <db>` | 配置路径 |
-| `marina doctor` | 环境自检；`--json` 输出检查项 |
+| `marina doctor` | 环境自检；失败项给出修复建议；`--json` 输出检查项与 `hint` |
 
 ### 配置与凭据
 
@@ -442,7 +488,21 @@ marina update           # 将 Marina 使用的 checkout 快进到 GitHub main
 | `marina which <bin>` | 解析客户端二进制路径 |
 | `marina shims` | 生成 `<runtime>/shims/*` |
 | `marina shellenv` | `eval "$(marina shellenv)"` |
+| `marina env --format dotenv` | 输出当前实例的 `.env` 连接串；也支持 `table`（默认）和 `json` |
+| `marina backup <db> [file]` | 用引擎自带工具导出备份；省略 `file` 时写入 `<runtime>/backups/` |
+| `marina restore <db> <file>` | 从备份文件恢复 |
 | `marina menu` | 等价于直接 `marina` |
+| `marina completion bash\|zsh\|fish` | 输出对应 Shell 的补全脚本 |
+
+备份与恢复当前覆盖 MySQL、MariaDB、PostgreSQL 与 MongoDB；其他引擎会提示没有随包提供托管 dump 工具。
+
+### Shell 补全
+
+```sh
+source <(marina completion bash)   # bash
+source <(marina completion zsh)    # zsh
+marina completion fish | source    # fish
+```
 
 ### 全局 flags
 
@@ -454,6 +514,7 @@ marina update           # 将 Marina 使用的 checkout 快进到 GitHub main
 --use/--no-use  安装后是否切换 active
 --major M --installed  过滤 remote 列表
 --port N --file PATH --version V --lines N --user U --password P
+--format table|dotenv|json  marina env 的输出格式
 ```
 
 ### 环境变量
@@ -474,6 +535,10 @@ TTY 下 `marina` 进入面板；非 TTY 打印帮助，避免 CI 卡住。状态
 <p align="center">
   <img src="assets/screenshots/terminal.png" alt="Marina 全屏面板：左侧是已装引擎与端口，右侧是选中实例的状态、账号与路径" width="880">
 </p>
+
+| 动作菜单 | 版本列表 |
+| --- | --- |
+| <img src="assets/screenshots/tui-actions.png" width="430" alt="全屏面板的动作菜单：启动、停止、自检、改端口、看日志"> | <img src="assets/screenshots/tui-versions.png" width="430" alt="全屏面板的版本列表：已安装版本与远程可装版本"> |
 
 ### 按键
 
@@ -551,19 +616,37 @@ TTY 下 `marina` 进入面板；非 TTY 打印帮助，避免 CI 卡住。状态
 
 ### `.marinarc`
 
-在项目根放一个 JSON，记录每个库想要的版本：
+在项目根放一个 JSON，最简单的形式只记录版本：
 
 ```json
 { "mysql": "8.4", "redis": "7" }
 ```
 
-```bash
-cd my-project
-marina use            # 按 .marinarc 切换
-marina current        # 显示当前版本与 pin
+扩展的 `services` 形式还能声明端口、`marina up` 是否启动，以及启动后执行的 SQL 文件。SQL 路径相对 `.marinarc`：
+
+```json
+{
+  "services": {
+    "mysql": {
+      "version": "8.4",
+      "port": 3307,
+      "start": true,
+      "init": ["db/schema.sql"]
+    },
+    "redis": "7"
+  }
+}
 ```
 
-`marina use` 会向上查找最近的 `.marinarc`。
+```bash
+cd my-project
+marina use            # 按 .marinarc 切换版本
+marina up             # 应用端口，启动 start:true 的服务，并执行 init SQL
+marina current        # 显示当前版本与项目配置
+marina init           # 根据项目文件生成 .marinarc；已有文件需加 --force
+```
+
+`marina use` 和 `marina up` 都会向上查找最近的 `.marinarc`。`marina init` 会读取 `package.json`、Python 依赖、`go.mod`、`.env` 和常见的 `schema.sql` 文件。
 
 ### shims
 

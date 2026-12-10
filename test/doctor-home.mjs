@@ -26,9 +26,9 @@ test('an empty home reports the expected check values', async () => {
   const checks = await runDoctor();
   assert.equal(checks.length, 7);
 
-  assert.deepEqual(check(checks, 'platform'), { name: 'platform', value: `${OS_LABEL} ${process.arch}`, ok: true });
-  assert.deepEqual(check(checks, 'node'), { name: 'node', value: process.versions.node, ok: true });
-  assert.deepEqual(check(checks, 'MARINA_HOME'), { name: 'MARINA_HOME', value: HOME, ok: true });
+  assert.deepEqual(check(checks, 'platform'), { name: 'platform', value: `${OS_LABEL} ${process.arch}`, ok: true, hint: '' });
+  assert.deepEqual(check(checks, 'node'), { name: 'node', value: process.versions.node, ok: true, hint: '' });
+  assert.deepEqual(check(checks, 'MARINA_HOME'), { name: 'MARINA_HOME', value: HOME, ok: true, hint: '' });
 
   const tar = check(checks, 'tar');
   assert.equal(tar.ok, true);
@@ -36,7 +36,7 @@ test('an empty home reports the expected check values', async () => {
 
   assert.match(check(checks, 'libs').value, /no installed engine binaries to inspect|no library inspector/);
   assert.equal(check(checks, 'libs').ok, true);
-  assert.deepEqual(check(checks, 'ports'), { name: 'ports', value: 'no foreign listeners', ok: true });
+  assert.deepEqual(check(checks, 'ports'), { name: 'ports', value: 'no foreign listeners', ok: true, hint: '' });
 
   // the JVM check is host-dependent: only its shape is fixed here
   const java = check(checks, 'java 21');
@@ -76,5 +76,5 @@ test('a foreign listener on an installed engine port is reported as a conflict',
 
   // once the foreign listener is gone the check recovers
   const recovered = check(await runDoctor(), 'ports');
-  assert.deepEqual(recovered, { name: 'ports', value: 'no foreign listeners', ok: true });
+  assert.deepEqual(recovered, { name: 'ports', value: 'no foreign listeners', ok: true, hint: '' });
 });

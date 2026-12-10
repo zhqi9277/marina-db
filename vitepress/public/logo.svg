@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Marina">
+  <rect width="120" height="120" rx="24" fill="#e9a23b"/>
+  <path d="M24 78c12-10 24-10 36 0s24 10 36 0" fill="none" stroke="#7a4e28" stroke-width="8" stroke-linecap="round"/>
+  <path d="M34 48h52M44 34h32" fill="none" stroke="#fff8ee" stroke-width="8" stroke-linecap="round"/>
+</svg>

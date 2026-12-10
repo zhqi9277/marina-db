@@ -11,6 +11,12 @@
 </p>
 
 <p align="center">
+  <a href="https://www.npmjs.com/package/@zhqi9277/marina-db"><img src="https://img.shields.io/npm/v/@zhqi9277/marina-db.svg" alt="npm version"></a>
+  <a href="https://github.com/zhqi9277/marina-db/actions/workflows/test.yml"><img src="https://github.com/zhqi9277/marina-db/actions/workflows/test.yml/badge.svg" alt="tests"></a>
+  <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="license">
+</p>
+
+<p align="center">
   <a href="https://github.com/zhqi9277/marina-db">GitHub</a> ·
   <a href="https://gitee.com/zhqi9277/marina">Gitee</a> ·
   <a href="https://cnb.cool/zhqi9277/marina">CNB</a> ·
@@ -101,6 +107,22 @@ marina exec redis@7 -- ping
 
 To try Marina without installing it, run `npx @zhqi9277/marina-db remote redis`. Marina verifies the downloaded package and prepares the instance during installation. Use `start` to run the service and `stop` when you're done.
 
+### One-line install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/zhqi9277/marina-db/main/scripts/install.sh | sh
+```
+
+The script checks Node.js 18.17+, installs into `$HOME/.local` without sudo, and prints the `PATH` line when needed. Set `MARINA_VERSION=0.6.0` to pin a release.
+
+Homebrew users can install from the tap with `brew install zhqi9277/tap/marina`. To update a tap formula for a new release, generate it from the npm tarball:
+
+```sh
+url=$(npm view @zhqi9277/marina-db@0.6.0 dist.tarball)
+sha=$(curl -fsSL "$url" | shasum -a 256 | cut -d' ' -f1)
+node scripts/homebrew-formula.mjs --version 0.6.0 --sha256 "$sha"
+```
+
 ### Run from a Git checkout
 
 To work on Marina or follow `main`, clone the repository and run it with Node.js. You'll also need Git.
@@ -120,6 +142,21 @@ marina --version
 ```
 
 When running from a checkout without a launcher, use `node bin/marina.js` for any example that starts with `marina`.
+
+### Use in GitHub Actions
+
+`setup-marina` installs the published CLI from npm and exposes `marina` to later steps. Engine packages are downloaded on first use.
+
+```yaml
+- id: marina
+  uses: zhqi9277/marina-db/.github/actions/setup-marina@v0.6.0
+  with:
+    version: latest        # or an exact version such as 0.6.0
+- run: |
+    marina install redis@7
+    marina start redis@7
+    echo "Installed ${{ steps.marina.outputs.version }}"
+```
 
 ### Run a vector database locally
 
@@ -175,6 +212,10 @@ Run `marina` in an interactive terminal. Select a database to see its active ver
   <img src="./assets/screenshots/terminal.png" alt="Marina terminal dashboard: installed engines on the left, the selected MySQL instance with state, port, account and paths on the right" width="880">
 </p>
 
+| Actions | Versions |
+| --- | --- |
+| <img src="./assets/screenshots/tui-actions.png" width="430" alt="Terminal dashboard actions menu with start, stop, doctor, port and log actions"> | <img src="./assets/screenshots/tui-versions.png" width="430" alt="Terminal dashboard version picker with installed and remote MySQL releases"> |
+
 | Key | Action |
 | --- | --- |
 | `↑` / `↓` | Select a database or version |
@@ -197,6 +238,15 @@ Published builds vary by engine and version. Qdrant has builds for all five targ
 
 Set `MARINA_CATALOG_URL` to use another remote catalog or `MARINA_CATALOG_FILE` to read a local manifest.
 
+If `raw.githubusercontent.com` is slow or blocked, the Gitee mirror of the manifest is available:
+
+```sh
+export MARINA_CATALOG_URL=https://gitee.com/zhqi9277/marina/raw/engine-catalog/manifest.json
+marina remote
+```
+
+This mirror serves the catalog only; artifact URLs in the manifest still point to GitHub Releases. For offline installs, download a verified archive and use `marina install <db>@<version> --file <archive>`. If you host your own mirror, keep every file name, size and SHA-256 identical and point `MARINA_CATALOG_URL` or `MARINA_CATALOG_FILE` at your manifest.
+
 ### Experimental HarmonyOS PC support
 
 The `main` branch includes native CLI support for ARM64 HarmonyOS PCs using DevEco's Node.js (`openharmony/arm64`). Redis 7.4.11, PostgreSQL 17.11, Memcached 1.6.45, and MariaDB 11.4.13 have been cross-compiled. Build from source, sign the binaries, and install the signed archive with `marina install --file`. Device validation is pending, login autostart is unavailable, and the public catalog has no HarmonyOS packages yet. [Build, sign, and test instructions (Chinese)](README.zh-CN.md#鸿蒙电脑原生数据库)
@@ -215,14 +265,28 @@ The `main` branch includes native CLI support for ARM64 HarmonyOS PCs using DevE
 | `marina exec mysql@8.4 -- -e "SELECT VERSION()"` | Run the matching client with the instance's connection settings |
 | `marina port mysql 3308` | Set the instance's port |
 | `marina auth mysql` | Show the instance's connection account |
+| `marina env --format dotenv` | Print connection URLs for active instances as `.env` assignments |
+| `marina backup mysql [file]` | Dump an instance through its bundled tool |
+| `marina restore mysql <file>` | Restore from a dump file |
 | `marina autostart redis` | Start Redis at user login |
 | `marina stop mysql@8.4` | Stop the running instance |
 | `marina ls` | List installed versions |
-| `marina doctor` | Check the local environment, binary libraries, and port conflicts |
+| `marina doctor` | Check the environment, libraries and ports, with a repair hint for each failed check |
+| `marina completion bash\|zsh\|fish` | Print a shell completion script |
 
-### Pin versions for a project
+Backup and restore cover MySQL, MariaDB, PostgreSQL, and MongoDB; other engines report that no managed dump tool ships with them.
 
-Install the versions your project needs and add a `.marinarc` JSON file to its root.
+### Shell completion
+
+```sh
+source <(marina completion bash)   # bash
+source <(marina completion zsh)    # zsh
+marina completion fish | source    # fish
+```
+
+### Configure a project
+
+Install the versions your project needs and add a `.marinarc` JSON file to its root. The simple pin format still works:
 
 ```json
 {
@@ -231,7 +295,23 @@ Install the versions your project needs and add a `.marinarc` JSON file to its r
 }
 ```
 
-Run `marina use` inside the project to apply the nearest `.marinarc`. Run `marina current` to see the active versions and project pins.
+The extended `services` format can also declare ports, whether `marina up` starts a service, and SQL files to run after startup. Paths are relative to `.marinarc`.
+
+```json
+{
+  "services": {
+    "mysql": {
+      "version": "8.4.11",
+      "port": 3307,
+      "start": true,
+      "init": ["db/schema.sql"]
+    },
+    "redis": "7.4.11"
+  }
+}
+```
+
+Run `marina use` to apply versions, `marina up` with no arguments to apply ports and start every `start: true` service, and `marina current` to inspect the result. `marina init` generates a `.marinarc` from `package.json`, Python requirements, `go.mod`, `.env`, and any `schema.sql` files; add `--force` to replace an existing file.
 
 ### Install from a local archive
 

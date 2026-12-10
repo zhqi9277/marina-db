@@ -14,7 +14,14 @@ function fixture(t) {
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const upstream = path.join(dir, 'upstream');
   const local = path.join(dir, 'installed marina');
-  const env = { ...process.env, GIT_CONFIG_GLOBAL: path.join(dir, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1' };
+  // Git error text is matched by these tests; keep it in English on localized hosts.
+  const env = {
+    ...process.env,
+    LC_ALL: 'C',
+    LANG: 'C',
+    GIT_CONFIG_GLOBAL: path.join(dir, 'gitconfig'),
+    GIT_CONFIG_NOSYSTEM: '1',
+  };
   delete env.MARINA_HOME;
 
   function git(cwd, ...args) {
