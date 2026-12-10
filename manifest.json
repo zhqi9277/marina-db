@@ -2123,6 +2123,50 @@
       "size": 721885028,
       "sha256": "fe408dc2804f4a25f0f4e9cb6f24dbd59bc68d5e450c47708672ab0f2b059336",
       "url": "https://github.com/zhqi9277/marina-db/releases/download/engines-milvus/milvus-3.0.7-linux-x64.tar.gz"
+    },
+    {
+      "name": "neo4j",
+      "version": "2025.05.1",
+      "major": "2025",
+      "os": "darwin",
+      "arch": "x64",
+      "fileName": "neo4j-2025.05.1-darwin-x64.tar.gz",
+      "size": 226745335,
+      "sha256": "cdc4f5c2bab30f40fc402df267e22c384b4b87d406f0900e1f8a1f27198617a7",
+      "url": "https://github.com/zhqi9277/marina-db/releases/download/engines-neo4j/neo4j-2025.05.1-darwin-x64.tar.gz"
+    },
+    {
+      "name": "neo4j",
+      "version": "2025.05.1",
+      "major": "2025",
+      "os": "darwin",
+      "arch": "arm64",
+      "fileName": "neo4j-2025.05.1-darwin-arm64.tar.gz",
+      "size": 226745326,
+      "sha256": "e19930662f7baf7e1d9cca4293f3837ff655073bad9eb193b38a507f64e5fdef",
+      "url": "https://github.com/zhqi9277/marina-db/releases/download/engines-neo4j/neo4j-2025.05.1-darwin-arm64.tar.gz"
+    },
+    {
+      "name": "neo4j",
+      "version": "2025.05.1",
+      "major": "2025",
+      "os": "linux",
+      "arch": "x64",
+      "fileName": "neo4j-2025.05.1-linux-x64.tar.gz",
+      "size": 226478400,
+      "sha256": "2e19bb073e5b2e54ce4d31530124ae130846472bab74a8da4301881d2f136bf9",
+      "url": "https://github.com/zhqi9277/marina-db/releases/download/engines-neo4j/neo4j-2025.05.1-linux-x64.tar.gz"
+    },
+    {
+      "name": "neo4j",
+      "version": "2025.05.1",
+      "major": "2025",
+      "os": "linux",
+      "arch": "arm64",
+      "fileName": "neo4j-2025.05.1-linux-arm64.tar.gz",
+      "size": 226514343,
+      "sha256": "bdb0d9e4d17fa73358b9413e4f54d8233aab4f33e9f187567bc073f2d143dda1",
+      "url": "https://github.com/zhqi9277/marina-db/releases/download/engines-neo4j/neo4j-2025.05.1-linux-arm64.tar.gz"
     }
   ]
 }
