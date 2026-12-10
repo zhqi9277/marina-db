@@ -18,6 +18,8 @@ const state = await import('../src/core/state.js');
 after(() => fs.rmSync(HOME, { recursive: true, force: true }));
 
 const posixOnly = process.platform === 'win32' ? 'POSIX fake java executable' : false;
+// A runtime home is recognised by the launcher its platform uses.
+const JAVA_EXE = process.platform === 'win32' ? 'java.exe' : 'java';
 
 /** A directory that answers `bin/java -version` with `banner`. */
 function fakeHome(name, banner) {
@@ -92,7 +94,7 @@ test('test_fr_java_06_ac6_no_matching_runtime_fails_with_a_java_hint', { skip: p
 test('test_fr_java_07_ac7_downloaded_runtime_is_found_on_disk', () => {
   const home = path.join(HOME, 'runtimes', 'jre', '21', '21.0.5');
   fs.mkdirSync(path.join(home, 'bin'), { recursive: true });
-  fs.writeFileSync(path.join(home, 'bin', 'java'), '');
+  fs.writeFileSync(path.join(home, 'bin', JAVA_EXE), '');
   fs.writeFileSync(path.join(home, '.marina-runtime.json'), '{"kind":"jre"}');
   assert.equal(installedRuntime('jre', '21')?.home, home);
   assert.equal(installedRuntime('jdk', '21'), null);
