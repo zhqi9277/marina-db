@@ -4,6 +4,7 @@ import { mysqlAccountSql } from '../engines/_mysql_family.js';
 import { renderConfig } from './config.js';
 import { inspectService, start, stop, tcpProbe } from './lifecycle.js';
 import { spawnAsync, findBin } from '../install/archive.js';
+import { javaEnv } from '../install/java.js';
 import { host } from '../host/index.js';
 import { withInstanceLock } from './instance-lock.js';
 import * as state from '../core/state.js';
@@ -91,6 +92,16 @@ async function postgresAlter(ctx, account, nextAccount) {
   if (res.code !== 0) throw new Error(res.stderr.trim() || `psql exited ${res.code}`);
 }
 
+async function neo4jAlter(ctx, account, nextAccount) {
+  const shell = findBin(ctx.root, ['cypher-shell']);
+  if (!shell) throw new Error('cypher-shell not found in this package');
+  const query = `ALTER CURRENT USER SET PASSWORD FROM '${sqlEscape(account.password)}' TO '${sqlEscape(nextAccount.password)}'`;
+  const res = await spawnAsync(shell, [
+    '-a', `bolt://127.0.0.1:${ctx.port + 1}`, '-u', account.user || 'neo4j', '-p', account.password || '', query,
+  ], { env: javaEnv(ctx) });
+  if (res.code !== 0) throw new Error(res.stderr.trim() || `cypher-shell exited ${res.code}`);
+}
+
 /**
  * Save credentials for one engine; try to sync the running server where the
  * engine supports it. Returns what was applied and what needs manual action.
@@ -119,6 +130,30 @@ async function changeInstanceAccount(requested, patch) {
   if (ctx.key === 'postgres' || ctx.key === 'mongodb' || ctx.key === 'memcached') {
     const mode = ctx.key === 'postgres' ? 'trust: password not enforced' : 'authentication disabled';
     return { account: ctx.engine.account(ctx), applied: [], notes: [mode], error: null };
+  }
+
+  // Neo4j has one built-in user and no rename; the password lives in the server,
+  // so it can only be rotated while the instance is running under marina.
+  if (ctx.key === 'neo4j' && changesCreds) {
+    if (patch.user !== undefined && patch.user !== oldAccount.user) {
+      throw new Error('neo4j cannot rename its built-in user — change the password only');
+    }
+    if (!running) {
+      throw new Error(
+        (await tcpProbe(ctx.port))
+          ? `neo4j is not running under marina — port ${ctx.port} is held by another process; start neo4j with marina first`
+          : 'neo4j is stopped — start it first, then change the password',
+      );
+    }
+    try {
+      await neo4jAlter(ctx, oldAccount, nextAccount);
+    } catch (e) {
+      const error = `server password NOT changed: ${String(e.message).split('\n')[0]}`;
+      return { account: oldAccount, applied, notes: [error], error };
+    }
+    state.setAccount(ctx.key, nextAccount, ctx.major);
+    applied.push('server');
+    return { account: nextAccount, applied, notes };
   }
 
   // server-side changes need a live server; storing a password that the server

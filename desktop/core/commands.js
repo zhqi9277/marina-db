@@ -1,7 +1,8 @@
 // IPC command whitelist. Every command calls the same core module as the CLI.
-import { engineList, getEngine, resolveRef } from '../../src/core/registry.js';
+import { engineList, getEngine, parseRef, resolveRef } from '../../src/core/registry.js';
 import { collectEngines } from '../../src/runtime/inventory.js';
 import { listVersionIndexes } from '../../src/install/versions.js';
+import { detectJava } from '../../src/host/java.js';
 import * as installer from '../../src/install/installer.js';
 import * as lifecycle from '../../src/runtime/lifecycle.js';
 import * as settings from '../../src/runtime/settings.js';
@@ -69,7 +70,7 @@ export const COMMANDS = {
     return { engines: await listVersionIndexes(selected) };
   },
 
-  install: async ({ ref, port, force, file, version, use, taskId } = {}, emit) => {
+  install: async ({ ref, port, force, file, version, use, java, taskId } = {}, emit) => {
     const key = typeof taskId === 'string' && taskId ? taskId : null;
     const controller = new AbortController();
     if (key) installControllers.set(key, controller);
@@ -80,6 +81,7 @@ export const COMMANDS = {
         file,
         version,
         use,
+        java,
         signal: controller.signal,
         // the renderer runs several installs at once and tags each request with
         // its own id, so progress events have to say which task they belong to
@@ -96,6 +98,19 @@ export const COMMANDS = {
     if (!controller) return { cancelled: false };
     controller.abort();
     return { cancelled: true };
+  },
+
+  // read-only pre-flight for the install dialog: nothing is downloaded here
+  'runtime.check': async ({ ref, major } = {}) => {
+    const { engine } = parseRef(requireRef(ref));
+    if (!engine.runtime) return { required: null, found: [], match: null };
+    const required = Number(major || engine.runtime.major);
+    const probe = detectJava(required);
+    return {
+      required,
+      found: probe.found.map((row) => ({ major: row.major, home: row.home })),
+      match: probe.match,
+    };
   },
 
   use: async ({ ref, restart } = {}) => {

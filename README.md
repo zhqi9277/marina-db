@@ -17,7 +17,7 @@
   Hosted in China on <a href="https://atomgit.com/zhqi92771/marina">AtomGit</a>
 </p>
 
-Marina manages eight local database engines for development, covering SQL, document and key-value storage, caching, and vector search. It installs prebuilt packages, keeps multiple versions side by side, and gives you a keyboard-driven terminal dashboard for everyday operations. The same jobs are available in the desktop app, which adds a GUI for installing several engines at once, following download progress, and starting or stopping any instance from one window.
+Marina manages nine local database engines for development, covering SQL, document and key-value storage, caching, vector search, and graphs. It installs prebuilt packages, keeps multiple versions side by side, and gives you a keyboard-driven terminal dashboard for everyday operations. The same jobs are available in the desktop app, which adds a GUI for installing several engines at once, following download progress, and starting or stopping any instance from one window.
 
 <p align="center">
   <img src="./assets/screenshots/dashboard.png" alt="Marina desktop dashboard" width="880">
@@ -47,6 +47,7 @@ Desktop installers are built by CI on macOS 15, Windows Server 2022 and Ubuntu 2
 | Memcached | Cache | `memcached` | 11211 | 1.5.22, 1.6.8, 1.6.45 |
 | Qdrant | Vector | `qdrant` | 6333 | 1.20.2 |
 | Milvus Standalone | Vector | `milvus` | 19530 | 3.0.6 |
+| Neo4j Community | Graph | `neo4j` | 7474 | 2025.05.1 |
 
 Run `marina remote` for an overview or `marina remote <db>` for the full list of published builds for your operating system and architecture. [Published catalog](https://github.com/zhqi9277/marina-db/blob/engine-catalog/manifest.json) · [Engine packages](https://github.com/zhqi9277/marina-db/releases)
 
@@ -132,6 +133,16 @@ curl -fsS http://127.0.0.1:6333/readyz
 For Milvus Standalone, check `marina remote milvus`, then install and start `milvus@3` on a supported machine. Milvus uses embedded etcd and local storage.
 
 Both engines serve HTTP on loopback by default. Press `y` in the dashboard to see the connection URL. To enable Qdrant's separate gRPC port, use `marina config qdrant` to locate the configuration file and set `service.grpc_port`.
+
+### Run a graph database locally
+
+```sh
+marina install neo4j@2025 --java jre   # or --java jdk, or --java=/path/to/java-home
+marina start neo4j@2025
+open http://127.0.0.1:7474
+```
+
+Neo4j ships no interpreter. Before downloading the payload Marina checks the machine for Java 21: a matching runtime is reused as is, and when none is found the terminal dashboard and the desktop app ask whether to download a JRE (~45 MB), a JDK (~190 MB), or to point at an existing Java home. The choice is stored in `state.json`, so later installs do not ask again. When the catalog has no entry for that runtime, Marina resolves it from Eclipse Temurin and verifies the published SHA-256. `marina doctor` reports the resolved runtime. HTTP listens on `<port>` and Bolt on `<port + 1>`.
 
 ### Update the CLI
 

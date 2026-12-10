@@ -7,6 +7,7 @@
 //     etc/<db>/<major>/                 generated config
 //     logs/<db>/<major>.log
 //     run/<db>-<major>.pid|.sock
+//     runtimes/<kind>/<major>/<version>/  downloaded JVM for engines that need one
 //     cache/<db>/<version>/*.tar.gz     verified downloads
 //     shims/<bin>                       PATH shims
 //     state.json                        active versions + ports
@@ -44,6 +45,7 @@ export const dirs = {
   etc: path.join(HOME, 'etc'),
   logs: path.join(HOME, 'logs'),
   run: path.join(HOME, 'run'),
+  runtimes: path.join(HOME, 'runtimes'),
   cache: path.join(HOME, 'cache'),
   shims: path.join(HOME, 'shims'),
   tmp: path.join(HOME, 'tmp'),

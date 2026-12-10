@@ -164,9 +164,10 @@ export const i18n = createI18n({
         cliPathAdded: '已加入用户 PATH，打开新终端后生效。',
       },
       running: { title: '运行中实例', idle: '当前没有运行中的数据库' },
-      install: { title: '安装引擎', ref: '引用', engine: '数据库', version: '版本', latest: '最新版本', port: '端口', file: '本地包', useFile: '使用本地安装包', pickFile: '选择文件', force: '强制重装', use: '安装后切换 active', preparing: '准备中…', progress: '安装进度', success: '安装完成：{ref}', elapsed: '已用时' },
+      install: { title: '安装引擎', ref: '引用', engine: '数据库', version: '版本', latest: '最新版本', port: '端口', file: '本地包', useFile: '使用本地安装包', pickFile: '选择文件', force: '强制重装', use: '安装后切换 active', preparing: '准备中…', progress: '安装进度', success: '安装完成：{ref}', elapsed: '已用时', javaTitle: '需要 Java 运行时', javaMissing: '没有检测到 Java，这个数据库需要 Java {major}。', javaFound: '检测到 Java {found}，这个数据库需要 Java {major}。', javaJre: '下载 JRE（约 45 MB）', javaJdk: '下载 JDK（约 190 MB）', javaPath: '使用已有的 Java', javaPathPlaceholder: '包含 bin/java 的目录' },
       progress: {
         start: '准备下载',
+        runtime: '准备 Java 运行时',
         download: '下载中',
         verify: '校验安装包',
         done: '下载完成',
@@ -314,9 +315,10 @@ export const i18n = createI18n({
         cliPathAdded: 'Added to the user PATH. Open a new terminal to use it.',
       },
       running: { title: 'Running instances', idle: 'No database is running' },
-      install: { title: 'Install engine', ref: 'Ref', engine: 'Database', version: 'Version', latest: 'Latest', port: 'Port', file: 'Local package', useFile: 'Install from a local package', pickFile: 'Choose file', force: 'Force reinstall', use: 'Make active', preparing: 'Preparing…', progress: 'Install progress', success: 'Installed {ref}', elapsed: 'Elapsed' },
+      install: { title: 'Install engine', ref: 'Ref', engine: 'Database', version: 'Version', latest: 'Latest', port: 'Port', file: 'Local package', useFile: 'Install from a local package', pickFile: 'Choose file', force: 'Force reinstall', use: 'Make active', preparing: 'Preparing…', progress: 'Install progress', success: 'Installed {ref}', elapsed: 'Elapsed', javaTitle: 'Java runtime required', javaMissing: 'No Java found — this database needs Java {major}.', javaFound: 'Java {found} found — this database needs Java {major}.', javaJre: 'Download JRE (~45 MB)', javaJdk: 'Download JDK (~190 MB)', javaPath: 'Use an existing Java', javaPathPlaceholder: 'Directory that contains bin/java' },
       progress: {
         start: 'Preparing download',
+        runtime: 'Preparing Java runtime',
         download: 'Downloading',
         verify: 'Verifying package',
         done: 'Download complete',

@@ -24,7 +24,7 @@ after(() => fs.rmSync(HOME, { recursive: true, force: true }));
 
 test('an empty home reports the expected check values', async () => {
   const checks = await runDoctor();
-  assert.equal(checks.length, 6);
+  assert.equal(checks.length, 7);
 
   assert.deepEqual(check(checks, 'platform'), { name: 'platform', value: `${OS_LABEL} ${process.arch}`, ok: true });
   assert.deepEqual(check(checks, 'node'), { name: 'node', value: process.versions.node, ok: true });
@@ -37,6 +37,11 @@ test('an empty home reports the expected check values', async () => {
   assert.match(check(checks, 'libs').value, /no installed engine binaries to inspect|no library inspector/);
   assert.equal(check(checks, 'libs').ok, true);
   assert.deepEqual(check(checks, 'ports'), { name: 'ports', value: 'no foreign listeners', ok: true });
+
+  // the JVM check is host-dependent: only its shape is fixed here
+  const java = check(checks, 'java 21');
+  assert.equal(typeof java.ok, 'boolean');
+  assert.ok(java.value.length > 0);
 });
 
 test('a foreign listener on an installed engine port is reported as a conflict', async () => {

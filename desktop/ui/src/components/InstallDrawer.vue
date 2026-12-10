@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus';
 import { useI18n } from 'vue-i18n';
 import { api } from '../api';
 import { useMarinaStore } from '../stores/marina';
+import type { JavaChoice, RuntimeCheck } from '../types';
 
 const open = defineModel<boolean>({ required: true });
 const props = defineProps<{ initialRef?: string | null }>();
@@ -16,7 +17,19 @@ const picking = ref(false);
 const submitting = ref(false);
 const form = reactive({ port: null as number | null, file: '', force: false, use: true });
 
+// Java pre-flight: only engines without a bundled interpreter set this dialog
+const javaDialog = ref(false);
+const javaCheck = ref<RuntimeCheck | null>(null);
+const javaChoice = ref<'jre' | 'jdk' | 'path'>('jre');
+const javaPath = ref('');
+const pendingRef = ref('');
+
 const engines = computed(() => store.engines.map((row) => ({ value: row.key, label: row.label })));
+const currentEngine = computed(() => store.engines.find((row) => row.key === engineKey.value) || null);
+const currentVersion = computed(() => {
+  const index = store.versionIndexes.find((item) => item.engine === engineKey.value);
+  return index?.versions.find((row) => row.version === version.value) || null;
+});
 const versions = computed(() => {
   if (!engineKey.value) return [];
   const index = store.versionIndexes.find((item) => item.engine === engineKey.value);
@@ -45,6 +58,10 @@ watch(open, (value) => {
   if (!value) {
     useFile.value = false;
     form.file = '';
+    javaDialog.value = false;
+    javaCheck.value = null;
+    javaPath.value = '';
+    pendingRef.value = '';
   }
 });
 
@@ -60,24 +77,53 @@ async function pickPackage() {
   }
 }
 
+async function queue(refValue: string, java?: JavaChoice) {
+  // the install keeps running after the drawer closes; its progress shows in
+  // the task list so another engine can be queued right away
+  const running = store.startInstall({
+    ref: refValue,
+    port: form.port || null,
+    file: useFile.value ? form.file.trim() || undefined : undefined,
+    force: form.force,
+    use: form.use,
+    java,
+  });
+  open.value = false;
+  ElMessage.info(t('task.started', { ref: refValue }));
+  const ok = await running;
+  if (ok) ElMessage.success(t('install.success', { ref: refValue }));
+  else ElMessage.error(store.taskError(refValue) || t('common.error'));
+}
+
 async function submit() {
   const refValue = version.value ? `${engineKey.value}@${version.value}` : engineKey.value;
   submitting.value = true;
   try {
-    // the install keeps running after the drawer closes; its progress shows in
-    // the task list so another engine can be queued right away
-    const running = store.startInstall({
-      ref: refValue,
-      port: form.port || null,
-      file: useFile.value ? form.file.trim() || undefined : undefined,
-      force: form.force,
-      use: form.use,
-    });
-    open.value = false;
-    ElMessage.info(t('task.started', { ref: refValue }));
-    const ok = await running;
-    if (ok) ElMessage.success(t('install.success', { ref: refValue }));
-    else ElMessage.error(store.taskError(refValue) || t('common.error'));
+    // a JVM is never downloaded behind the user's back: check first, then ask
+    if (currentEngine.value?.runtime) {
+      const required = currentVersion.value?.java ?? currentEngine.value.runtime.major;
+      const check = await api.runtimeCheck({ ref: refValue, major: required });
+      if (check.required && !check.match) {
+        javaCheck.value = check;
+        pendingRef.value = refValue;
+        javaChoice.value = 'jre';
+        javaDialog.value = true;
+        return;
+      }
+    }
+    await queue(refValue);
+  } finally {
+    submitting.value = false;
+  }
+}
+
+async function confirmJava() {
+  const choice: JavaChoice = javaChoice.value === 'path' ? { path: javaPath.value.trim() } : javaChoice.value;
+  const target = pendingRef.value;
+  javaDialog.value = false;
+  submitting.value = true;
+  try {
+    await queue(target, choice);
   } finally {
     submitting.value = false;
   }
@@ -124,4 +170,34 @@ async function submit() {
       </el-button>
     </template>
   </el-drawer>
+
+  <el-dialog v-model="javaDialog" :title="t('install.javaTitle')" width="440px" append-to-body>
+    <p class="muted">
+      {{ javaCheck?.found.length
+        ? t('install.javaFound', { found: javaCheck.found.map((row) => row.major).join(', '), major: javaCheck?.required })
+        : t('install.javaMissing', { major: javaCheck?.required }) }}
+    </p>
+    <el-radio-group v-model="javaChoice" class="java-options">
+      <el-radio value="jre">{{ t('install.javaJre') }}</el-radio>
+      <el-radio value="jdk">{{ t('install.javaJdk') }}</el-radio>
+      <el-radio value="path">{{ t('install.javaPath') }}</el-radio>
+    </el-radio-group>
+    <el-input
+      v-if="javaChoice === 'path'"
+      v-model="javaPath"
+      :placeholder="t('install.javaPathPlaceholder')"
+      class="java-path"
+    />
+    <template #footer>
+      <el-button @click="javaDialog = false">{{ t('common.cancel') }}</el-button>
+      <el-button
+        type="primary"
+        :loading="submitting"
+        :disabled="javaChoice === 'path' && !javaPath.trim()"
+        @click="confirmJava"
+      >
+        {{ t('common.submit') }}
+      </el-button>
+    </template>
+  </el-dialog>
 </template>

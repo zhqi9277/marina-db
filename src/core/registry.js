@@ -12,8 +12,10 @@ import redis from '../engines/redis.js';
 import memcached from '../engines/memcached.js';
 import qdrant from '../engines/qdrant.js';
 import milvus from '../engines/milvus.js';
+import neo4j from '../engines/neo4j.js';
+import { javaHomeExists } from '../host/java.js';
 
-export const engines = { mysql, mariadb, postgres, mongodb, redis, memcached, qdrant, milvus };
+export const engines = { mysql, mariadb, postgres, mongodb, redis, memcached, qdrant, milvus, neo4j };
 export const engineList = Object.values(engines);
 
 export function getEngine(key) {
@@ -108,6 +110,8 @@ export function buildCtx(engine, { major, version, port, account = state.account
   const root = discoverRoot(versionDir(engine.key, major, version), engine.markers);
   const p = port ?? state.portOf(engine.key, major, engine.defaultPort);
   const confName = engine.configName ?? CONF_NAMES[engine.key];
+  // the JVM is resolved at install time; a stale record must not look usable
+  const java = engine.runtime ? state.javaOf() : null;
   return {
     engine,
     key: engine.key,
@@ -117,6 +121,7 @@ export function buildCtx(engine, { major, version, port, account = state.account
     account,
     user: account.user,
     password: account.password ?? '',
+    javaHome: java && javaHomeExists(java.home) ? java.home : null,
     manifestName: engine.manifestName,
     root,
     versionDir: versionDir(engine.key, major, version),

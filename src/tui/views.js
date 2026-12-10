@@ -52,7 +52,7 @@ export function renderApp(app, version) {
   const leftW = Math.max(26, Math.min(38, Math.floor(innerW * 0.4)));
   const rightW = innerW - leftW - 1;
   const bodyH = H - 7;
-  const full = ['logs', 'help', 'doctor', 'prompt'].includes(app.mode);
+  const full = ['logs', 'help', 'doctor', 'prompt', 'choose'].includes(app.mode);
 
   const lines = [];
   const homeLabel = HOME === path.join(PROJECT_ROOT, 'runtime')
@@ -68,7 +68,9 @@ export function renderApp(app, version) {
         ? 'DOCTOR'
         : app.mode === 'prompt'
           ? (app.prompt?.title || 'SETTINGS').toUpperCase()
-          : 'KEYS';
+          : app.mode === 'choose'
+            ? (app.choose?.title || 'CHOOSE').toUpperCase()
+            : 'KEYS';
     lines.push(fullRow(W, ` ${C.gray(title)}`));
     lines.push(rule(innerW, { left: '├', fill: '─', right: '┤' }));
   } else {
@@ -268,8 +270,27 @@ export function renderVersions(app, w, h) {
 export function renderFull(app, w, h) {
   if (app.mode === 'help') return renderHelp(app, w, h);
   if (app.mode === 'prompt') return renderPrompt(app, w, h);
+  if (app.mode === 'choose') return renderChoose(app, w, h);
   if (app.mode === 'doctor') return renderDoctor(app, w, h);
   return renderLogs(app, w, h);
+}
+
+export function renderChoose(app, w, h) {
+  const spec = app.choose || {};
+  const items = spec.items || [];
+  const lines = [];
+  if (spec.hint) lines.push(fit(` ${C.gray(spec.hint)}`, w));
+  let index = 0;
+  for (const item of items) {
+    const selected = index === (spec.sel || 0);
+    const body = `${index + 1}. ${item.label}${item.hint ? '  ' + item.hint : ''}`;
+    const text = selected ? C.selBg(C.fg(255, body)) : C.fg(250, body);
+    lines.push(fit(` ${selected ? C.accent('❯') : ' '} ${text}`, w));
+    index++;
+  }
+  while (lines.length < h - 1) lines.push(fit(' ', w));
+  lines.push(fit(` ${C.gray('↑↓ choose · enter run · esc cancel')}`, w));
+  return lines.slice(0, h);
 }
 
 export function renderPrompt(app, w, h) {
@@ -363,6 +384,7 @@ export function renderKeys(app, w) {
   if (app.mode === 'logs') return keysBar([['↑↓', 'scroll'], ['r', 'reload'], ['esc', 'back'], ['q', 'quit']], w);
   if (app.mode === 'doctor') return keysBar([['↑↓', 'scroll'], ['g', 'rerun'], ['esc', 'back'], ['q', 'quit']], w);
   if (app.mode === 'prompt') return keysBar([['enter', 'apply'], ['esc', 'cancel']], w);
+  if (app.mode === 'choose') return keysBar([['↑↓', 'choose'], ['enter', 'run'], ['esc', 'cancel']], w);
   if (app.mode === 'help') return keysBar([['esc', 'back'], ['q', 'quit']], w);
   return keysBar(
     [['↑↓', 'move'], ['enter', 'actions'], ['s/x/r', 'start/stop/restart'], ['S/X', 'all'], ['a/A', 'autostart'], ['v', 'versions'], ['l', 'logs'], ['d', 'doctor'], ['?', 'keys'], ['q', 'quit']],

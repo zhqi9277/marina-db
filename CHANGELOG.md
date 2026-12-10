@@ -3,6 +3,14 @@
 Notable changes to the Marina CLI and core, published as `@zhqi9277/marina-db`.
 The desktop app keeps its own log in [`desktop/CHANGELOG.md`](desktop/CHANGELOG.md).
 
+## [0.5.0] - 2026-12-10
+
+### Added
+
+- 新增 Neo4j Community 引擎（`marina install neo4j@2025`）：数据、日志和 `neo4j.conf` 留在 `engines/` 之外，HTTP 监听 `<port>`、Bolt 监听 `<port + 1>`，首次启动前用 `neo4j-admin dbms set-initial-password` 写入凭据。
+- 按需下载 JVM：安装不带解释器的引擎时先检测本机 Java，版本匹配直接复用；缺失时 CLI 与 TUI 弹出「下载 JRE / 下载 JDK / 使用已有 Java」的选择，桌面端在安装抽屉里弹同样的问题。选择记录在 `state.json`，运行时落在 `runtime/runtimes/<kind>/<major>/`，`marina doctor` 会报告解析结果。清单里没有对应的 JRE/JDK 条目（或清单不可达）时，直接向 Eclipse Temurin 解析并校验其官方 SHA-256。
+- `marina install <db> --java jre|jdk|/path/to/java-home`，供非交互场景使用。
+
 ## [0.4.2] - 2026-12-08
 
 ### Fixed

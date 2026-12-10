@@ -19,8 +19,9 @@ import { VERSION } from './core/version.js';
 import { aboutInfo, readChangelog } from './about.js';
 import { runUpgrade } from './upgrade.js';
 import {
-  out, info, ok, warn, fail, hint, table, jsonOut, color, isInteractive, select, isQuiet, setQuiet,
+  out, info, ok, warn, fail, hint, table, jsonOut, color, isInteractive, select, ask, isQuiet, setQuiet,
 } from './ui/console.js';
+import { detectJava } from './host/java.js';
 
 const HELP = `marina — multi-engine database manager (version switch + service lifecycle)
 
@@ -38,6 +39,7 @@ INSTALL / SWITCH
   marina install mysql            pick a version from the list (TTY)
   marina install redis --port 6380
   marina install mysql@8.4.11 --file ./mysql-8.4.11-macos15-arm64.tar.gz
+  marina install neo4j@2025.05 --java jre     download a JVM when one is missing
   marina use mysql@8.4            switch active version
   marina use                      apply pins from ./.marinarc
   marina current                  show active versions (+ project pins)
@@ -74,6 +76,7 @@ FLAGS
   --use / --no-use  switch active after install
   --major 8.0  --installed             filter the remote version list
   --port N --file path --version v --lines N --limit N
+  --java jre|jdk|/path/to/java-home     JVM for engines that need one (Neo4j)
   --offline                            skip the npm registry when checking updates
 
 ENV
@@ -85,7 +88,7 @@ HOMEPAGE
   https://github.com/zhqi9277/marina-db
 `;
 
-const VALUE_FLAGS = new Set(['port', 'file', 'version', 'lines', 'bin', 'major', 'user', 'password', 'limit']);
+const VALUE_FLAGS = new Set(['port', 'file', 'version', 'lines', 'bin', 'major', 'user', 'password', 'limit', 'java']);
 
 function splitArgv(argv) {
   const idx = argv.indexOf('--');
@@ -220,6 +223,36 @@ async function cmdRemote(flags, args) {
   }
 }
 
+/**
+ * Java choice for engines that need one. Returning null means "let the
+ * installer reuse whatever is already on this machine"; a missing runtime in a
+ * non-interactive shell is reported by the installer with a --java hint.
+ */
+async function pickJava(engine, flags) {
+  if (!engine.runtime) return null;
+  if (flags.java && flags.java !== true) {
+    const value = String(flags.java);
+    return value === 'jre' || value === 'jdk' ? value : { path: value };
+  }
+  const required = Number(engine.runtime.major);
+  const probe = detectJava(required);
+  if (probe.match || !isInteractive()) return null;
+
+  const { item } = await select(
+    probe.found.length
+      ? `${engine.label} needs Java ${required} — this machine has Java ${probe.found.map((row) => row.major).join(', ')}`
+      : `${engine.label} needs Java ${required} — no Java found on this machine`,
+    [
+      { label: 'Download JRE', hint: `~45 MB · enough to run ${engine.label}` },
+      { label: 'Download JDK', hint: '~190 MB · adds javac and other tools' },
+      { label: 'Use an existing Java home', hint: 'directory that contains bin/java' },
+    ],
+  );
+  if (item.label.startsWith('Download JRE')) return 'jre';
+  if (item.label.startsWith('Download JDK')) return 'jdk';
+  return { path: await ask('Java home') };
+}
+
 async function cmdInstall(flags, args) {
   const ref = requireRef(args, flags);
   const [key, ...tagParts] = ref.split('@');
@@ -247,6 +280,7 @@ async function cmdInstall(flags, args) {
     file: flags.file || null,
     version: flags.version || null,
     use: !flags.noUse,
+    java: await pickJava(engine, flags),
   });
   if (flags.json) return jsonOut(summary);
   out('');

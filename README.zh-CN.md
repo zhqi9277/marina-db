@@ -22,7 +22,7 @@
 Marina 是一个零依赖的本地数据库管理器：**装版本、切版本、启停服务、改端口/账号/密码、看日志**，
 全部围绕一个隔离的 `runtime/` 目录完成，不碰系统的包管理器，也不需要 root。
 
-Marina 支持 **8 种引擎**，覆盖关系型数据库、文档数据库、键值存储、缓存和向量数据库。Qdrant 和 Milvus Standalone 也可以通过同一套命令安装和启停。[查看支持的数据库](#支持的数据库)
+Marina 支持 **9 种引擎**，覆盖关系型数据库、文档数据库、键值存储、缓存、向量数据库和图数据库。Qdrant 和 Milvus Standalone 也可以通过同一套命令安装和启停。Neo4j 不自带 JVM，安装时会检测本机 Java，缺失时先让你选择下载 JRE 还是 JDK。[查看支持的数据库](#支持的数据库)
 
 <p align="center">
   <img src="assets/screenshots/dashboard.png" alt="Marina 桌面版仪表盘" width="880">
@@ -212,6 +212,7 @@ runtime/
   etc/<db>/<major>/                 生成的配置（my.cnf / redis.conf / mongod.conf …）
   logs/<db>/<major>.log
   run/<db>-<major>.pid|.sock|.service.json  进程、套接字与实际运行版本
+  runtimes/<kind>/<major>/<version>/ 按需下载的 JVM（JRE 或 JDK）
   cache/<db>/<version>/*.tar.gz     已校验的下载缓存
   shims/<bin>                       PATH shims
   state.json                        激活版本、端口、设置
@@ -271,6 +272,7 @@ runtime/
 | Memcached | 缓存 | `memcached` | 11211 | 1.5.22、1.6.8、1.6.45 |
 | Qdrant | 向量 | `qdrant` | 6333 | 1.20.2 |
 | Milvus Standalone | 向量 | `milvus` | 19530 | 3.0.6 |
+| Neo4j Community | 图 | `neo4j` | 7474 | 2025.05.1 |
 
 运行 `marina remote` 查看本机可用版本的概览，或用 `marina remote <db>` 列出指定引擎的所有可用版本。[发布清单](https://github.com/zhqi9277/marina-db/blob/engine-catalog/manifest.json)
 
@@ -531,6 +533,7 @@ TTY 下 `marina` 进入面板；非 TTY 打印帮助，避免 CI 卡住。状态
 | Redis | — | 无 | 写入 `requirepass` 并重启；client/probe/stop 自动带 `-a` |
 | MongoDB | — | 无 | 只保存；client 会带 `-u/-p`，marina 不开启 `--auth` |
 | Memcached | — | 无 | 只保存（引擎本身无认证） |
+| Neo4j | `neo4j` | `marina1234` | 首次启动前由 `neo4j-admin dbms set-initial-password` 写入；之后改密码只保存 |
 
 注意事项：
 
@@ -596,8 +599,11 @@ shim 会根据“当前激活版本 + 该 major 的端口/socket”把命令转�
 | Memcached | 11211 | 无 | `memcached -d -P <pid>` | SIGTERM | TCP |
 | Qdrant | 6333 | 创建数据目录 | `qdrant --config-path` | 进程信号 | HTTP `/readyz` |
 | Milvus Standalone | 19530 | 创建数据目录 | `milvus run standalone` | SIGTERM | HTTP 列出集合 |
+| Neo4j Community | 7474 | 建目录 + `neo4j-admin dbms set-initial-password` | `neo4j console` | SIGTERM | HTTP `/` |
 
 Qdrant 和 Milvus 默认在本机提供 HTTP API，面板按 `y` 可查看连接地址。用 `marina config qdrant` 找到配置文件，设定 `service.grpc_port` 可启用 Qdrant 的 gRPC 端口。Milvus 使用内嵌 etcd 和本地存储。
+
+Neo4j 的服务器二进制里没有解释器：安装时先检测本机 Java，版本匹配就直接复用，缺失时在终端面板或桌面端弹出「下载 JRE（约 45 MB）/ 下载 JDK（约 190 MB）/ 使用已有的 Java」三选一。选择会记录在 `state.json`，同一台机器后续安装不再询问。非交互场景用 `--java jre|jdk|/path/to/java-home`，例如 `marina install neo4j@2025 --java jre`。清单里没有对应的运行时条目时，直接向 Eclipse Temurin 解析并校验官方 SHA-256。HTTP 监听 `<port>`，Bolt 监听 `<port + 1>`。
 
 MySQL 5.6 使用 `mysql_install_db` 初始化。在 Windows 上，Marina 从发布包中复制初始授权表。
 

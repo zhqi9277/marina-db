@@ -3,6 +3,13 @@
 安装包发布在 [GitHub Releases](https://github.com/zhqi9277/marina-db/releases)，标签为 `desktop-vX.Y.Z`。
 CLI 与核心的变更记录在仓库根目录的 [`CHANGELOG.md`](../CHANGELOG.md)。
 
+## [0.5.0] - 2026-12-10
+
+### Added
+
+- 新增 Neo4j 引擎：安装抽屉里可选 `neo4j@2025`，图数据库的 HTTP 端口与 Bolt 端口（`端口 + 1`）都能在详情页看到，默认账号 `neo4j` / `marina1234` 可在「账号」里改。
+- 需要 Java 的引擎不再直接报错：提交安装前先在抽屉里检查本机 Java，版本不匹配就在弹出框里选「下载 JRE / 下载 JDK / 使用已有 Java 路径」，选择记入同一份 `state.json`，下次安装自动复用。检查是只读的预检，未确认前不会下载任何东西。
+
 ## [0.4.2] - 2026-12-08
 
 ### Fixed

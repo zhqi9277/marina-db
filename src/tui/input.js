@@ -5,6 +5,7 @@
 import { install, use } from '../install/installer.js';
 import { changePort, changeAccount } from '../runtime/settings.js';
 import { setQuiet } from '../ui/console.js';
+import { detectJava } from '../host/java.js';
 
 function connection(e) {
   return e.engine.endpoint?.(e.ctx) ?? `marina exec ${e.key}@${e.major} -- ${e.engine.primaryClient}`;
@@ -27,6 +28,7 @@ export async function handleInput(app, key) {
   }
 
   if (app.mode === 'prompt') return handlePrompt(app, key);
+  if (app.mode === 'choose') return handleChoose(app, key);
   if (app.mode === 'doctor') return handleDoctor(app, key);
   if (app.mode === 'logs') return handleLogs(app, key);
   if (app.mode === 'actions') return handleActions(app, key);
@@ -282,13 +284,68 @@ export async function handleVersions(app, key) {
     }
     return app.render();
   }
-  const ok = await app.run(
-    `installing ${e.key} ${item.version}…`,
-    () => install(`${e.key}@${item.version}`, {}),
-  );
-  if (ok) {
-    app.remote = null;
-    app.mode = 'detail';
+  const ref = `${e.key}@${item.version}`;
+  const runInstall = async (choice) => {
+    const done = await app.run(`installing ${ref}…`, () => install(ref, choice ? { java: choice } : {}));
+    if (done) {
+      app.remote = null;
+      app.mode = 'detail';
+    }
+    app.render();
+  };
+
+  // engines without a bundled interpreter stop here until the JVM is settled
+  const required = e.engine?.runtime ? Number(e.engine.runtime.major) : null;
+  if (required) {
+    const probe = detectJava(required);
+    if (!probe.match) {
+      app.openChoose({
+        title: `${e.engine.label} ${item.version} needs Java ${required}`,
+        hint: probe.found.length
+          ? `this machine has Java ${probe.found.map((row) => row.major).join(', ')}`
+          : 'no Java found on this machine',
+        items: [
+          { label: `Download JRE ${required}`, hint: '~45 MB', onSelect: () => runInstall('jre') },
+          { label: `Download JDK ${required}`, hint: '~190 MB', onSelect: () => runInstall('jdk') },
+          { label: 'Cancel', hint: 'nothing is downloaded', onSelect: () => app.render() },
+        ],
+      });
+      return;
+    }
   }
-  app.render();
+  await runInstall(null);
+}
+
+export async function handleChoose(app, key) {
+  const spec = app.choose;
+  if (!spec) {
+    app.mode = 'detail';
+    return app.render();
+  }
+  const items = spec.items || [];
+  const count = Math.max(1, items.length);
+  if (key === 'esc') {
+    app.choose = null;
+    app.mode = 'detail';
+    return app.render();
+  }
+  if (key === 'esc:A' || key === 'k') {
+    spec.sel = (spec.sel + count - 1) % count;
+    return app.render();
+  }
+  if (key === 'esc:B' || key === 'j') {
+    spec.sel = (spec.sel + 1) % count;
+    return app.render();
+  }
+  const digit = Number(key);
+  if (Number.isInteger(digit) && digit >= 1 && digit <= items.length) {
+    spec.sel = digit - 1;
+    return app.render();
+  }
+  if (key !== 'enter') return;
+  const item = items[spec.sel];
+  app.choose = null;
+  app.mode = 'detail';
+  if (item) await item.onSelect(item);
+  return app.render();
 }

@@ -13,6 +13,7 @@ import {
 } from '../core/registry.js';
 import { majorOf } from './catalog.js';
 import { resolveVersion } from './versions.js';
+import { resolveJava } from './java.js';
 import { installShims } from '../runtime/shims.js';
 import * as state from '../core/state.js';
 import { renderConfig } from '../runtime/config.js';
@@ -193,6 +194,14 @@ async function installTarget(target, opts, port) {
     throwIfAborted(opts.signal);
     ctx = buildCtx(engine, { major, version, port });
     if (!ctx.root) throw new Error(`payload for ${engine.label} ${version} is incomplete`);
+
+    // engines without an interpreter (Neo4j) resolve their JVM before init: the
+    // credentials bootstrap and the first start both need it on PATH
+    if (engine.runtime) {
+      report('runtime');
+      const java = await resolveJava(engine, target, opts, { onProgress: opts.onProgress, signal: opts.signal });
+      ctx = { ...ctx, javaHome: java.home };
+    }
 
     if (!service.owned) {
       const cfg = renderConfig(ctx, { force: opts.force || portChanged });

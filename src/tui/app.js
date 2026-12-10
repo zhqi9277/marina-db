@@ -5,10 +5,10 @@ import { Screen, readKeys } from './screen.js';
 import {
   SPIN_FRAMES, renderApp, paneLabel, headerLabel, renderSplit, renderDetail,
   renderActions, renderVersions, renderFull, renderPrompt, renderDoctor,
-  renderHelp, renderLogs, renderKeys, renderMessage,
+  renderHelp, renderLogs, renderKeys, renderMessage, renderChoose,
 } from './views.js';
 import {
-  handleInput, handlePrompt, handleDoctor, handleLogs, handleActions, handleVersions,
+  handleInput, handlePrompt, handleDoctor, handleLogs, handleActions, handleVersions, handleChoose,
 } from './input.js';
 import { collectEngines } from '../runtime/inventory.js';
 import { start, stop, restart } from '../runtime/lifecycle.js';
@@ -48,6 +48,7 @@ export class App {
     this.doctor = null;
     this.doctorScroll = 0;
     this.prompt = null;
+    this.choose = null;
     this.doctorAt = 0;
     this.remote = null;
 
@@ -269,6 +270,21 @@ export class App {
     this.mode = 'prompt';
     this.prompt = spec;
     this.render();
+  }
+
+  /** Modal list with one `onSelect` per item; `esc` returns to the detail pane. */
+  openChoose(spec) {
+    this.mode = 'choose';
+    this.choose = { sel: 0, ...spec };
+    this.render();
+  }
+
+  renderChoose(w, h) {
+    return renderChoose(this, w, h);
+  }
+
+  async handleChoose(key) {
+    return handleChoose(this, key);
   }
 
   renderPrompt(w, h) {

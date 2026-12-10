@@ -9,6 +9,11 @@ export const CATALOG = {
   memcached: { manifestName: 'memcached', majorDepth: 1 },
   qdrant: { manifestName: 'qdrant', majorDepth: 1 },
   milvus: { manifestName: 'milvus', majorDepth: 1 },
+  neo4j: { manifestName: 'neo4j', majorDepth: 1 },
+  // Java runtimes for engines that do not ship a JVM. They live in the same
+  // manifest but never appear in `marina remote`: only registry engines are listed.
+  jre: { manifestName: 'jre', majorDepth: 1 },
+  jdk: { manifestName: 'jdk', majorDepth: 1 },
 };
 
 export function majorDepth(key) {

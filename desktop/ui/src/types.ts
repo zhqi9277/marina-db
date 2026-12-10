@@ -4,6 +4,7 @@ export interface EngineRow {
   key: string;
   label: string;
   kind?: string;
+  runtime?: RuntimeSpec | null;
   installed: string[];
   version?: string | null;
   major?: string | null;
@@ -13,6 +14,25 @@ export interface EngineRow {
   runningVersion?: string | null;
   healthy?: boolean;
 }
+
+/** Engines that are not self-contained declare the JVM they need. */
+export interface RuntimeSpec {
+  kind: 'jre' | 'jdk';
+  major: string;
+}
+
+export interface JavaFound {
+  major: number;
+  home: string;
+}
+
+export interface RuntimeCheck {
+  required: number | null;
+  found: JavaFound[];
+  match: JavaFound | null;
+}
+
+export type JavaChoice = 'jre' | 'jdk' | { path: string };
 
 export interface VersionRow {
   version: string;
@@ -25,6 +45,7 @@ export interface VersionRow {
   installed?: boolean;
   active?: boolean;
   kind?: string;
+  java?: string;
   reason?: string;
 }
 
@@ -169,6 +190,7 @@ export interface InstallPayload {
   file?: string;
   force?: boolean;
   use?: boolean;
+  java?: JavaChoice;
   taskId?: string;
 }
 
@@ -192,6 +214,7 @@ export interface DesktopApi {
   versions: (keys?: string[]) => Promise<{ engines: VersionIndex[] }>;
   install: (payload: InstallPayload) => Promise<Record<string, unknown>>;
   cancelInstall: (payload: { taskId: string }) => Promise<{ cancelled: boolean }>;
+  runtimeCheck: (payload: { ref: string; major?: number | string }) => Promise<RuntimeCheck>;
   use: (payload: { ref: string; restart?: boolean }) => Promise<Record<string, unknown>>;
   remove: (payload: { ref: string; purge?: boolean }) => Promise<Record<string, unknown>>;
   start: (ref: string) => Promise<Record<string, unknown>>;

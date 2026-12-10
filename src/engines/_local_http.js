@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 
-export function localHttpService(key, label, defaultMajor, defaultPort) {
+export function localHttpService(key, label, defaultMajor, defaultPort, kind = 'vector') {
   return {
     key,
     label,
-    kind: 'vector',
+    kind,
     manifestName: key,
     defaultMajor,
     defaultPort,

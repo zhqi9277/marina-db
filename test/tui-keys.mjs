@@ -298,3 +298,30 @@ test('version pane refreshes live and discards the previous response', async () 
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('test_fr_java_09_ac9_tui_choose_modal_runs_the_selected_java_option', async () => {
+  const screen = fakeScreen();
+  const app = new App(screen);
+  const picked = [];
+  app.openChoose({
+    title: 'Neo4j needs Java 21',
+    items: [
+      { label: 'Download JRE 21', hint: '~45 MB', onSelect: () => picked.push('jre') },
+      { label: 'Download JDK 21', hint: '~190 MB', onSelect: () => picked.push('jdk') },
+    ],
+  });
+  assert.equal(app.mode, 'choose');
+  assert.match(screen.lines.join('\n'), /Download JRE 21/);
+  assert.match(screen.lines.join('\n'), /NEO4J NEEDS JAVA 21/);
+
+  await app.handle('esc:B');
+  assert.equal(app.choose.sel, 1);
+  await app.handle('enter');
+  assert.deepEqual(picked, ['jdk']);
+  assert.equal(app.mode, 'detail');
+
+  app.openChoose({ items: [{ label: 'Cancel', onSelect: () => picked.push('cancel') }] });
+  await app.handle('esc');
+  assert.equal(app.mode, 'detail');
+  assert.deepEqual(picked, ['jdk']);
+});

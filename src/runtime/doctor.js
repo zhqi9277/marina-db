@@ -8,6 +8,8 @@ import { engineList, activeCtx } from '../core/registry.js';
 import { status, tcpProbe } from './lifecycle.js';
 import { findBin } from '../install/archive.js';
 import { depsOf, foreignDeps } from '../install/libcheck.js';
+import { detectJava, javaHomeExists } from '../host/java.js';
+import * as state from '../core/state.js';
 
 /**
  * @returns {Promise<Array<{name:string, value:string, ok:boolean}>>}
@@ -74,6 +76,22 @@ export async function runDoctor() {
     value: conflicts.length ? conflicts.join(', ') : 'no foreign listeners',
     ok: conflicts.length === 0,
   });
+
+  // engines that are not self-contained: an installed instance is unusable
+  // without a matching JVM, and a missing one is what `install` will ask for
+  for (const engine of engineList) {
+    if (!engine.runtime) continue;
+    const required = Number(engine.runtime.major);
+    const saved = state.javaOf();
+    const home = saved && saved.major === required && javaHomeExists(saved.home)
+      ? saved.home
+      : detectJava(required).match?.home || null;
+    checks.push({
+      name: `java ${required}`,
+      value: home || `not found — marina will offer a JRE/JDK when installing ${engine.key}`,
+      ok: Boolean(home),
+    });
+  }
 
   return checks;
 }

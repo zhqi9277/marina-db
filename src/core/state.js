@@ -5,7 +5,7 @@ import { dirs } from './paths.js';
 
 const FILE = path.join(dirs.root, 'state.json');
 const LOCK = path.join(dirs.root, 'state.lock');
-const DEFAULTS = { version: 1, active: {}, selected: {}, ports: {}, settings: { accounts: {}, instanceAccounts: {}, autostart: [] } };
+const DEFAULTS = { version: 1, active: {}, selected: {}, ports: {}, settings: { accounts: {}, instanceAccounts: {}, autostart: [], java: null } };
 
 function objectOf(value) {
   return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
@@ -125,6 +125,7 @@ export const ACCOUNT_DEFAULTS = {
   mongodb: { user: null, password: null },
   redis: { user: null, password: null },
   memcached: { user: null, password: null },
+  neo4j: { user: 'neo4j', password: 'marina1234' },
 };
 
 /** pure resolver, also used by tests */
@@ -165,8 +166,17 @@ export function load() {
       accounts: objectOf(settings.accounts),
       instanceAccounts: objectOf(settings.instanceAccounts),
       autostart: Array.isArray(settings.autostart) ? settings.autostart.filter((id) => typeof id === 'string') : [],
+      java: normalizeJava(settings.java),
     },
   };
+}
+
+/** JVM picked for engines that need one; anything malformed means "ask again". */
+function normalizeJava(value) {
+  const java = objectOf(value);
+  if (typeof java.home !== 'string' || !java.home) return null;
+  if (!Number.isInteger(java.major) || java.major < 1) return null;
+  return { major: java.major, kind: typeof java.kind === 'string' ? java.kind : 'host', home: java.home };
 }
 
 export function save(state) {
@@ -238,6 +248,17 @@ export function selectVersion(key, major, version, { active = false, port = null
 export function portOf(key, major, fallback) {
   const s = load();
   return s.ports[`${key}:${major}`] ?? fallback;
+}
+
+export function javaOf() {
+  return load().settings.java;
+}
+
+export function setJava(record) {
+  return mutate((s) => {
+    if (record) s.settings.java = record;
+    else delete s.settings.java;
+  });
 }
 
 export function validatePort(port) {

@@ -65,6 +65,8 @@ export async function collectEngines() {
       engine,
       key: engine.key,
       label: engine.label,
+      kind: engine.kind ?? null,
+      runtime: engine.runtime ?? null,
       installed: hit?.versions || [],
       row: hit,
       version: hit ? hit.version : null,

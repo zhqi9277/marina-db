@@ -21,6 +21,7 @@ test('test_m1_01_ac1_command_whitelist_matches_core_surface', () => {
     'versions.list',
     'install',
     'install.cancel',
+    'runtime.check',
     'use',
     'remove',
     'instance.start',
@@ -68,10 +69,10 @@ test('test_m1_02_ac2_protocol_forwards_progress_and_errors', async () => {
 test('test_m1_03_ac3_engines_list_uses_shared_core', async () => {
   const response = await handleMessage(request(1, 'engines.list'));
   assert.equal(response.ok, true, JSON.stringify(response.error));
-  assert.equal(response.result.engines.length, 8);
+  assert.equal(response.result.engines.length, 9);
   assert.deepEqual(
     response.result.engines.map((row) => row.key),
-    ['mysql', 'mariadb', 'postgres', 'mongodb', 'redis', 'memcached', 'qdrant', 'milvus'],
+    ['mysql', 'mariadb', 'postgres', 'mongodb', 'redis', 'memcached', 'qdrant', 'milvus', 'neo4j'],
   );
   assert.equal(response.result.engines[0].engine, undefined);
   assert.equal(response.result.engines[0].ctx, undefined);
@@ -100,7 +101,8 @@ test('test_m1_05_ac5_preload_exposes_only_named_methods', () => {
     'changeAccount', 'changeDataHome',
     'changePort', 'checkUpdate', 'clearSystemLogs', 'cliInfo', 'connection', 'dataHome', 'doctor',
     'downloadUpdate', 'engines', 'environment', 'install', 'installCli', 'logs', 'onLog', 'onProgress',
-    'openDownload', 'openRelease', 'pickFile', 'remove', 'removeCli', 'restart', 'start', 'status', 'stop',
+    'openDownload', 'openRelease', 'pickFile', 'remove', 'removeCli', 'restart', 'runtimeCheck', 'start',
+    'status', 'stop',
     'systemLogs', 'use', 'versions',
   ].sort());
 

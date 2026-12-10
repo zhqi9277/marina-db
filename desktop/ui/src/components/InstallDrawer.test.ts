@@ -5,11 +5,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import InstallDrawer from './InstallDrawer.vue';
 import { i18n } from '../i18n';
 import { useMarinaStore } from '../stores/marina';
-import type { DesktopApi } from '../types';
+import type { DesktopApi, RuntimeCheck } from '../types';
 
 type InstallRequest = { ref: string; taskId?: string };
 
-function bridge(install: (payload: InstallRequest) => Promise<Record<string, unknown>> = async () => ({})) {
+function bridge(
+  install: (payload: InstallRequest) => Promise<Record<string, unknown>> = async () => ({}),
+  runtimeCheck: () => Promise<RuntimeCheck> = async () => ({ required: null, found: [], match: null }),
+) {
   return {
     engines: vi.fn(async () => ({ engines: [] })),
     versions: vi.fn(async () => ({ engines: [] })),
@@ -29,6 +32,7 @@ function bridge(install: (payload: InstallRequest) => Promise<Record<string, unk
     autostartDisable: vi.fn(async () => ({})),
     doctor: vi.fn(async () => []),
     pickFile: vi.fn(async () => '/tmp/mysql-8.4.11-macos15-arm64.tar.gz'),
+    runtimeCheck: vi.fn(runtimeCheck),
   };
 }
 
@@ -119,8 +123,7 @@ describe('Install drawer local package', () => {
     expect(store.runningTasks).toEqual([]);
   });
 
-  it('test_desktop_install_02_same_engine_install_waits_for_the_running_task', async () => {
-    const api = bridge();
+  it('test_desktop_install_02_same_engine_install_waits_for_the_running_task', async () => {    const api = bridge();
     window.marinaDesktop = api as unknown as DesktopApi;
     const store = useMarinaStore();
     store.engines = [{
@@ -143,5 +146,46 @@ describe('Install drawer local package', () => {
     const submit = wrapper.findAll('button').find((button) => button.text().trim() === '提交');
     expect(submit?.attributes('disabled')).toBeDefined();
     expect(wrapper.text()).toContain('该数据库正在安装');
+  });
+
+  it('test_desktop_install_04_missing_java_asks_before_downloading', async () => {
+    const api = bridge(undefined, async () => ({ required: 21, found: [], match: null }));
+    window.marinaDesktop = api as unknown as DesktopApi;
+    const store = useMarinaStore();
+    store.engines = [{
+      key: 'neo4j',
+      label: 'Neo4j',
+      runtime: { kind: 'jre', major: '21' },
+      installed: [],
+      port: 7474,
+      state: 'stopped',
+    }];
+    store.versionIndexes = [{
+      engine: 'neo4j', source: 'test', fetchedAt: '2026-12-10', versions: [{ version: '2025.05.1', major: '2025' }],
+    }];
+
+    const wrapper = mount(InstallDrawer, {
+      props: { modelValue: true, initialRef: 'neo4j@2025.05.1' },
+      global: { plugins: [ElementPlus, i18n] },
+    });
+    await flushPromises();
+
+    const submit = wrapper.findAll('button').find((button) => button.text().trim() === '提交');
+    await submit?.trigger('click');
+    await flushPromises();
+
+    // nothing is queued until the JVM choice is made
+    expect(api.install).not.toHaveBeenCalled();
+    expect(api.runtimeCheck).toHaveBeenCalledWith({ ref: 'neo4j@2025.05.1', major: '21' });
+    expect(document.body.textContent).toContain('需要 Java 运行时');
+
+    const confirm = Array.from(document.querySelectorAll('.el-dialog__footer button'))
+      .find((button) => button.textContent?.trim() === '提交') as HTMLElement | undefined;
+    confirm?.click();
+    await flushPromises();
+
+    const payload = api.install.mock.calls[0][0] as unknown as { ref: string; java: string };
+    expect(payload.ref).toBe('neo4j@2025.05.1');
+    expect(payload.java).toBe('jre');
   });
 });
