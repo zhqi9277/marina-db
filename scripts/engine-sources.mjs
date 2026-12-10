@@ -5,6 +5,10 @@ const mysql = (file, sha) => input('https://cdn.mysql.com/Downloads/MySQL-8.4/my
 const maria = (file, sha) => input('https://archive.mariadb.org/mariadb-11.4.13/' + file, sha);
 const mongo = (file, sha) => input('https://fastdl.mongodb.org/' + file, sha);
 const mongosh = (file, sha) => input('https://github.com/mongodb-js/mongosh/releases/download/v2.14.2/mongosh-2.14.2-' + file, sha);
+const neo4jUnix = input(
+  'https://dist.neo4j.org/neo4j-community-2025.05.1-unix.tar.gz',
+  '7be4a4e8f374c66df880abd6a236ff789cb61c1b22746b17cfad343abc3e5505',
+);
 
 export const qdrantAssets = {
   'darwin-x64': 'qdrant-x86_64-apple-darwin.tar.gz',
@@ -66,6 +70,13 @@ const binaries = {
   'memcached@1.6.8': {
     'win32-x64': input('https://github.com/jefyt/memcached-windows/releases/download/1.6.8_mingw_libressl/memcached-1.6.8-win64-mingw.zip', '48ec62cef718f0d73698414b783c0e4a69821013553ca00afe0eed324eb5994b'),
   },
+  // Neo4j is pure JVM bytecode: one upstream tarball serves every POSIX target.
+  'neo4j@2025.05.1': {
+    'darwin-x64': neo4jUnix,
+    'darwin-arm64': neo4jUnix,
+    'linux-x64': neo4jUnix,
+    'linux-arm64': neo4jUnix,
+  },
 };
 
 const sourceArchives = {
@@ -95,6 +106,7 @@ const sourceCode = {
     'https://github.com/mongodb-js/mongosh/tree/v2.14.2',
   ],
   'memcached@1.6.8': ['https://github.com/jefyt/memcached-windows/tree/1.6.8_mingw_libressl'],
+  'neo4j@2025.05.1': ['https://github.com/neo4j/neo4j/tree/2025.05.1'],
 };
 
 export function sourcesFor({ engine, version, os, arch, inputs }) {

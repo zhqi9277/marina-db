@@ -11,9 +11,11 @@ const tag = 'engines-candidate-redis-8-6-7--test';
 
 test('candidate tags select version batches while the original 30 packages remain supported', () => {
   const baseline = readBuildMatrix('engines-candidate-af3fde5');
-  assert.equal(baseline.filter(({ engine }) => !['qdrant', 'milvus'].includes(engine)).length, 30);
+  assert.equal(baseline.filter(({ engine }) => !['qdrant', 'milvus', 'neo4j'].includes(engine)).length, 30);
   assert.equal(baseline.filter(({ engine }) => engine === 'qdrant').length, 5);
   assert.equal(baseline.filter(({ engine }) => engine === 'milvus').length, 4);
+  // Neo4j ships .bat launchers on Windows, which the payload layout does not cover yet.
+  assert.equal(baseline.filter(({ engine }) => engine === 'neo4j').length, 4);
   assert.throws(() => selectEnginePlan('milvus', { platforms: 'win32-x64' }), /no locked targets selected/);
   const matrix = readBuildMatrix(tag);
   assert.equal(matrix.length, 5);

@@ -12,7 +12,9 @@ export const targets = [
 ];
 
 export function engineTargets(engine) {
-  return engine === 'milvus' ? targets.filter(({ os }) => os !== 'win32') : targets;
+  // Neo4j ships .bat launchers on Windows, which the payload layout has no
+  // runner for yet; the upstream tarball is platform independent otherwise.
+  return engine === 'milvus' || engine === 'neo4j' ? targets.filter(({ os }) => os !== 'win32') : targets;
 }
 
 const versions = {
@@ -24,6 +26,7 @@ const versions = {
   memcached: '1.6.45',
   qdrant: '1.20.2',
   milvus: '3.0.6',
+  neo4j: '2025.05.1',
 };
 
 const baseline = Object.entries(versions).flatMap(([engine, version]) => engineTargets(engine).map((target) => ({

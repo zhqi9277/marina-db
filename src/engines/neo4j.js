@@ -92,6 +92,7 @@ export default {
   },
 
   async probe(ctx) {
-    return this.httpReady(ctx, '/', {}, (body) => Boolean(body.neo4j_version));
+    // Without an explicit Accept header `GET /` returns the browser UI, not JSON.
+    return this.httpReady(ctx, '/', { headers: { Accept: 'application/json' } }, (body) => Boolean(body.neo4j_version));
   },
 };

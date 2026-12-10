@@ -67,6 +67,26 @@ function sql(ref, text) {
     : command(ref, '-N', '-B', '-e', text);
 }
 
+/** Cypher over the transactional HTTP endpoint: no cypher-shell needed. */
+async function cypher(port, statement) {
+  const response = await fetch(`http://127.0.0.1:${port}/db/neo4j/tx/commit`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      Authorization: 'Basic ' + Buffer.from('neo4j:marina1234').toString('base64'),
+      Connection: 'close',
+    },
+    body: JSON.stringify({ statements: [{ statement }] }),
+    signal: AbortSignal.timeout(60000),
+  });
+  const text = await response.text();
+  assert.ok(response.ok, `cypher ${statement}: HTTP ${response.status} ${text}`);
+  const body = JSON.parse(text);
+  assert.equal(body.errors?.length ?? 0, 0, `cypher ${statement}: ${text}`);
+  return body.results?.[0]?.data?.[0]?.row?.[0];
+}
+
 async function vectorRequest(port, endpoint, method = 'GET', payload) {
   const response = await fetch(`http://127.0.0.1:${port}${endpoint}`, {
     method,
@@ -108,6 +128,14 @@ async function readVersion(ref, port) {
       const log = path.join(home, 'logs', 'milvus', version.split('.')[0] + '.log');
       return fs.readFileSync(log, 'utf8').match(/^Version:\s+([^\s]+)/m)?.[1];
     }
+    case 'neo4j': {
+      const response = await fetch(`http://127.0.0.1:${port}/`, {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(60000),
+      });
+      assert.ok(response.ok, 'neo4j HTTP ' + response.status);
+      return (await response.json()).neo4j_version;
+    }
   }
 }
 
@@ -147,6 +175,9 @@ async function write(ref, port) {
         data: [{ id: 42, vector: [1, 0, 0] }, { id: 24, vector: [0, 1, 0] }],
       });
       break;
+    case 'neo4j':
+      assert.equal(await cypher(port, 'CREATE (n:Marina {value: 42}) RETURN n.value AS v'), 42);
+      break;
     default:
       throw new Error('unknown engine ' + engine);
   }
@@ -184,6 +215,9 @@ async function read(ref, port, restarted) {
       assert.equal(Number(rows[0].id), 42);
       break;
     }
+    case 'neo4j':
+      assert.equal(await cypher(port, 'MATCH (n:Marina) RETURN n.value AS v'), 42);
+      break;
   }
 }
 
@@ -216,7 +250,12 @@ try {
   const port = await freePort();
   const index = JSON.parse(cli('remote', engine, '--json'));
   assert.ok(index.versions.some((row) => row.version === version && row.supported), 'missing build for this host');
-  assert.equal(JSON.parse(cli('install', ref, '--port', String(port), '--json')).version, version);
+  // Neo4j has no interpreter in the payload; the smoke run exercises the
+  // Temurin fallback instead of relying on a Java the runner happens to have.
+  const installArgs = ['install', ref, '--port', String(port)];
+  if (engine === 'neo4j') installArgs.push('--java', 'jre');
+  installArgs.push('--json');
+  assert.equal(JSON.parse(cli(...installArgs)).version, version);
   assert.equal(await tcpProbe(port), false, 'installation left the engine running');
   cli('start', ref);
   const status = JSON.parse(cli('status', ref, '--json'));

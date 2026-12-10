@@ -30,7 +30,7 @@ on:
         description: Database engine
         type: choice
         required: true
-        options: [mysql, mariadb, postgres, mongodb, redis, memcached, qdrant, milvus]
+        options: [mysql, mariadb, postgres, mongodb, redis, memcached, qdrant, milvus, neo4j]
       versions:
         description: Comma-separated exact versions. Omit for the default builds or all versions in the selected history shard.
         type: string
