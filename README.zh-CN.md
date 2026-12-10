@@ -61,9 +61,11 @@ Marina 支持 **9 种引擎**，覆盖关系型数据库、文档数据库、键
 | 桌面版 | 标签为 `desktop-v*` 的 GitHub Releases：macOS arm64/x64 的 `.dmg`、Windows x64 的 `.exe`、Linux x64 的 `.AppImage`，并附 `latest*.yml` 更新清单 |
 | 引擎包 | `engines-<数据库>` Release，发布清单直接引用这些归档 |
 
-桌面安装包由 CI 在 macOS 15、Windows Server 2022、Ubuntu 22.04 上构建。从 0.1.10 起 CLI 与桌面版共用一个版本号，`v0.1.10` 与 `desktop-v0.1.10` 是同一次发布；更早的 CLI 版本由发布流水线自动递增，npm 上的 0.3.2 即由此而来。[最新 CLI 发行版](https://github.com/zhqi9277/marina-db/releases?q=v) · [最新桌面版](https://github.com/zhqi9277/marina-db/releases?q=desktop-v)
+桌面安装包由 CI 在 macOS 15、Windows Server 2022、Ubuntu 22.04 上构建。CLI 与桌面版共用一个版本号、一起发布：CLI 用标签 `vX.Y.Z`，安装包用 `desktop-vX.Y.Z`。更早的 CLI 版本由发布流水线自动递增，npm 上的 0.3.2 即由此而来。[全部发行版](https://github.com/zhqi9277/marina-db/releases) · [桌面安装包](https://github.com/zhqi9277/marina-db/releases?q=desktop)
 
 ### 桌面版安装
+
+安装包在[桌面发行版](https://github.com/zhqi9277/marina-db/releases?q=desktop)里：打开最新的 `desktop-v` 一条，展开 **Assets** 下载对应平台的文件。
 
 - **macOS**：`Marina-<version>-mac-arm64.dmg`（Apple Silicon）或 `Marina-<version>-mac-x64.dmg`（Intel）。打开镜像，把 Marina 拖进 Applications。
 - **Windows**：`Marina-<version>-win-x64.exe`。安装向导有程序目录和数据目录两页；数据目录页可直接编辑完整路径，升级时沿用上次的选择，存在 `D:` 盘时默认 `D:\Marina`，否则 `%LOCALAPPDATA%\Marina`。
